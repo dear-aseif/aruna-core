@@ -101,8 +101,8 @@ describe("switching the active Playbook (runtime role)", () => {
       (cl) => cl.query("insert into tenants (id, name, type, status) values ($1, $2, 'pending', 'inactive')", [t.tenantId, `Real ${run}`]),
       "service",
     );
-    const denana = await readPlaybookFile("denana.json");
-    const toko = await readPlaybookFile("toko-seragam.json");
+    const denana = await readPlaybookFile("playbooks/denana.json");
+    const toko = await readPlaybookFile("apps/toko-seragam-retail/playbook.json");
     const read = () =>
       withTenant(t, async (tx) => ({
         name: (await getBusinessProfile(tx)).name,

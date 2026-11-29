@@ -44,7 +44,8 @@ provider-agnostic Model Gateway · hosted on AWS Lightsail.
 
 Spec: requirements v1 · design v1.4 · tasks v1.2. The core is deployed live
 (24 Nov 2026). The application packs land in group 12 (Retail) and group 13
-(Services); until then the two application folders are scaffolds.
+(Services); the Retail application folder has its Playbook, pack registration and database
+migration (task 12.1); the Services folder is still a scaffold.
 
 ## Licence
 

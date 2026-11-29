@@ -6,7 +6,7 @@ import { hashPassword } from "../auth/password";
 import { activatePlaybook, validatePlaybook } from "../playbook";
 
 /**
- * Seed loader (task 2.5). Creates or converges the two proof tenants from /playbooks/*.json.
+ * Seed loader (task 2.5). Creates or converges the two proof tenants from the Playbook files named below (Denana: /playbooks, Toko Seragam: its application folder since task 12.1).
  * Tenant ids are deterministic constants, so a re-run updates the same two tenants in place
  * and touches no other tenant. Synthetic data only (C4); credentials are never stored in a file.
  */
@@ -15,6 +15,7 @@ export interface SeedTenant {
   key: "denana" | "toko-seragam";
   /** Deterministic tenant id: the only handle the loader (and its proof query) uses. */
   tenantId: string;
+  /** Playbook file, relative to the repository root. */
   playbookFile: string;
   ownerEmail: string;
   /** Pack the Playbook must activate. */
@@ -25,14 +26,14 @@ export const SEED_TENANTS: readonly SeedTenant[] = [
   {
     key: "denana",
     tenantId: "5eed0000-0000-4000-8000-00000000d3a1",
-    playbookFile: "denana.json",
+    playbookFile: "playbooks/denana.json",
     ownerEmail: "owner@denana.example",
     pack: "services",
   },
   {
     key: "toko-seragam",
     tenantId: "5eed0000-0000-4000-8000-00000000a5e2",
-    playbookFile: "toko-seragam.json",
+    playbookFile: "apps/toko-seragam-retail/playbook.json",
     ownerEmail: "owner@toko-seragam.example",
     pack: "retail",
   },
@@ -51,12 +52,13 @@ export interface SeedResult {
   credential?: { email: string; password: string };
 }
 
-export function playbooksDir(): string {
-  return path.join(process.cwd(), "playbooks");
+/** The repository root: the base for the Playbook file paths above. */
+export function repoRoot(): string {
+  return process.cwd();
 }
 
-export async function readPlaybookFile(file: string, dir = playbooksDir()): Promise<unknown> {
-  return JSON.parse(await readFile(path.join(dir, file), "utf8"));
+export async function readPlaybookFile(file: string, root = repoRoot()): Promise<unknown> {
+  return JSON.parse(await readFile(path.join(root, file), "utf8"));
 }
 
 /** Key-order-independent serialization, for comparing a file to the jsonb copy in the database. */
@@ -76,8 +78,8 @@ function newPassword(): string {
   return randomBytes(18).toString("base64url");
 }
 
-export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean; dir?: string } = {}): Promise<SeedResult> {
-  const doc = await readPlaybookFile(t.playbookFile, opts.dir);
+export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean; root?: string } = {}): Promise<SeedResult> {
+  const doc = await readPlaybookFile(t.playbookFile, opts.root);
   const checked = validatePlaybook(doc);
   if (!checked.ok) {
     throw new Error(`${t.playbookFile} is not a valid Playbook: missing [${checked.missing}] invalid [${checked.invalid.map((i) => i.path)}]`);

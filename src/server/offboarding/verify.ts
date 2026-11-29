@@ -2,6 +2,7 @@ import { withTenant, type Caller } from "../dal";
 import { NotFoundError } from "../dal/errors";
 import { readZip, type ArchiveFile } from "../exports/archive";
 import { listExportEntities } from "../exports/registry";
+import "../packs"; // registers the built-in packs and their export entities
 import { auditDigest, AUDIT_ENTITY, OPERATOR_AUDIT_TYPES, sha256 } from "./fingerprint";
 import { requireOperator } from "./errors";
 /**

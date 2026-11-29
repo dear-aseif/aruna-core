@@ -3,6 +3,7 @@ import { AUDIT_TYPES } from "../audit";
 import type { TenantTx } from "../dal";
 import { json, exportQuery } from "../exports/service";
 import { listExportEntities } from "../exports/registry";
+import "../packs"; // registers the built-in packs and their export entities
 /**
  * Change detection for the export cutoff rule (design §2.9, amendment #16).
  *
