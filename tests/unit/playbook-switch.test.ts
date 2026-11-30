@@ -23,7 +23,7 @@ const retail = () => ({
   hours,
   thresholds: { lowStock: 5 },
   templates: { supplierFollowUp: "Halo {supplier}, mohon kabar PO {poReference}: {item} x {quantity}." },
-  catalog: { products: [{ name: "Kemeja Putih", variants: [{ sku: "KP-S", size: "S", price: 65000 }] }] },
+  catalog: { products: [{ name: "Kemeja Putih", variants: [{ sku: "KP-S", size: "S", colour: "Putih", price: 65000 }] }] },
 });
 
 const services = () => ({
@@ -101,8 +101,8 @@ describe("switching the active Playbook (runtime role)", () => {
       (cl) => cl.query("insert into tenants (id, name, type, status) values ($1, $2, 'pending', 'inactive')", [t.tenantId, `Real ${run}`]),
       "service",
     );
-    const denana = await readPlaybookFile("denana.json");
-    const toko = await readPlaybookFile("toko-seragam.json");
+    const denana = await readPlaybookFile("playbooks/denana.json");
+    const toko = await readPlaybookFile("apps/toko-seragam-retail/playbook.json");
     const read = () =>
       withTenant(t, async (tx) => ({
         name: (await getBusinessProfile(tx)).name,

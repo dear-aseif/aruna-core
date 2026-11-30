@@ -5,7 +5,8 @@ import { validatePlaybook } from "@/server/playbook";
 import { SEED_TENANTS, canonicalJson } from "@/server/seed/loader";
 
 const dir = path.join(process.cwd(), "playbooks");
-const load = (f: string) => JSON.parse(readFileSync(path.join(dir, f), "utf8"));
+const RETAIL = "apps/toko-seragam-retail/playbook.json";
+const load = (f: string) => JSON.parse(readFileSync(path.join(process.cwd(), f), "utf8"));
 
 describe("seed Playbook files", () => {
   it.each(SEED_TENANTS.map((t) => [t.key, t] as const))("%s validates against the Playbook schema with the right pack", (_k, t) => {
@@ -14,13 +15,14 @@ describe("seed Playbook files", () => {
     if (r.ok) expect(r.playbook.pack).toBe(t.pack);
   });
 
-  it("only the two Playbook files exist", () => {
-    expect(readdirSync(dir).sort()).toEqual(["denana.json", "toko-seragam.json"]);
+  it("only the two Playbook files exist (Denana in /playbooks, Toko Seragam in its application folder)", () => {
+    expect(readdirSync(dir).sort()).toEqual(["denana.json"]);
+    expect(SEED_TENANTS.map((t) => t.playbookFile).sort()).toEqual([RETAIL, "playbooks/denana.json"]);
   });
 
   it("Denana is women-only facial treatments; Toko Seragam is a uniform shop with a low-stock threshold", () => {
-    const d = validatePlaybook(load("denana.json"));
-    const s = validatePlaybook(load("toko-seragam.json"));
+    const d = validatePlaybook(load("playbooks/denana.json"));
+    const s = validatePlaybook(load(RETAIL));
     expect(d.ok && s.ok).toBe(true);
     if (d.ok && s.ok) {
       expect(d.playbook.business.type).toMatch(/women-only facial/);
@@ -30,8 +32,8 @@ describe("seed Playbook files", () => {
   });
 
   it("contains no credentials or secrets, and is marked synthetic", () => {
-    for (const f of readdirSync(dir)) {
-      const text = readFileSync(path.join(dir, f), "utf8");
+    for (const f of SEED_TENANTS.map((t) => t.playbookFile)) {
+      const text = readFileSync(path.join(process.cwd(), f), "utf8");
       expect(text).not.toMatch(/password|secret|token|api[_-]?key|argon2|postgres(ql)?:\/\//i);
       expect(text).not.toMatch(/\b\d{8,}\b/); // no phone-number-like digit runs
       expect(text).toMatch(/\(synthetic\)/);

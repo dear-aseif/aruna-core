@@ -31,12 +31,13 @@ let operatorToken = "";
 const markerB = `B-ONLY-${run}`;
 const SECTION_COUNT_TABLES = ["tasks", "threads", "messages", "briefings", "audit_log", "playbooks", "settings"] as const;
 
+const PLAYBOOK_FILES: Record<string, string> = { denana: "playbooks/denana.json", "toko-seragam": "apps/toko-seragam-retail/playbook.json" };
 async function seedTenant(t: ReturnType<typeof mk>, docs: string[], marker: string) {
   trackTenant(t.id);
   await withTenantSession(t.id, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [t.id, `Export ${t.n} ${run}`])), "service");
   t.hash = await hashPassword(password);
   await withTenant(system(t), (tx) => tx.insert("profiles", { email: t.email, password_hash: t.hash, role: "owner" }), "service");
-  for (const d of docs) expect((await activatePlaybook(system(t), JSON.parse(readFileSync(`playbooks/${d}.json`, "utf8")))).ok).toBe(true);
+  for (const d of docs) expect((await activatePlaybook(system(t), JSON.parse(readFileSync(PLAYBOOK_FILES[d]!, "utf8")))).ok).toBe(true);
   const s = (await signInWithPassword(t.email, password))!;
   t.token = s.sessionToken;
   t.userId = s.context.userId;
@@ -76,7 +77,10 @@ describe("export contents (design §2.9)", () => {
     const manifestFile = JSON.parse(files.get("manifest.json")!);
     expect(manifestFile.entities).toEqual(summary.manifest);
     expect(Object.keys(summary.manifest).sort()).toEqual(
-      ["audit_log", "briefings", "business_profile", "catalog", "messages", "playbooks", "settings", "tasks", "threads"].sort(),
+      [
+        "audit_log", "briefings", "business_profile", "catalog", "messages", "playbooks", "settings", "tasks", "threads",
+        "goods_receipts", "po_lines", "products", "purchase_orders", "suppliers", "variants", // Retail Pack entities (task 12.1)
+      ].sort(),
     );
     expect(summary.manifest).toMatchObject({
       business_profile: 1,

@@ -9,8 +9,8 @@ sent on a live channel in this build.
 
 ## Tenant
 
-Toko Seragam, a synthetic tenant seeded from `playbooks/toko-seragam.json`
-(pack: `retail`).
+Toko Seragam, a synthetic tenant seeded from
+`apps/toko-seragam-retail/playbook.json` (pack: `retail`).
 
 ## Core modules it builds on
 
@@ -22,14 +22,28 @@ Toko Seragam, a synthetic tenant seeded from `playbooks/toko-seragam.json`
 - Briefings: the pack adds a current-stock-flags section.
 - Export: the pack registers its entities for the owner data export.
 
+## What is in this folder
+
+- `playbook.json`: the shop's Playbook (catalog with size, colour and price per
+  variant, low-stock threshold, follow-up template). Colour is required per variant.
+  Prices stay here; there is no price column in the database.
+- `src/pack.ts`: the pack registration: the Playbook schema fragment, the screens,
+  and the export entities. `src/server/packs/index.ts` registers it.
+- `src/catalog-loader.ts`: loads the Playbook catalog into `products` and `variants`.
+  Identity is (tenant, SKU); a re-run inserts nothing and never overwrites owner
+  edits. `npm run db:seed` runs it for the seeded shop.
+- `tests/`: the pack's tests (`npm test` runs them with the core tests).
+- Database tables, in `db/migrations/0011_retail_pack.sql`: `products`, `variants`
+  (size, `colour`, `sku`, `stock_qty`), `suppliers`, `purchase_orders`, `po_lines`,
+  and `goods_receipts` (immutable receipt events, used from task 12.5). All are
+  tenant-scoped with row-level security and composite tenant foreign keys.
+
 ## Status
 
-Scaffold only. The pack is built in **group 12** of the spec
-(`.kiro/specs/aruna-core/tasks.md`): entities and migrations, catalog and stock
-screens, stock routine, supplier follow-up flow, goods receipt, briefing
-section, and pack tests. Its Playbook, pack screens, domain code and tests will
-live in this folder (the Playbook moves here from `playbooks/toko-seragam.json`
-in task 12.1).
+Task 12.1 (pack registration, entities, migration, application folder) is done in
+code. Catalog and stock screens (12.2), the stock routine (12.3), the supplier
+follow-up flow (12.4), goods receipt (12.5), and the briefing section and pack
+tests (12.6) are still to be built.
 
 ## Demo on the live core
 

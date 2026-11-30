@@ -20,41 +20,41 @@
       {
         "name": "Kemeja SD Putih",
         "variants": [
-          { "sku": "KSD-PTH-S", "size": "S", "price": 55000 },
-          { "sku": "KSD-PTH-M", "size": "M", "price": 58000 },
-          { "sku": "KSD-PTH-L", "size": "L", "price": 61000 }
+          { "sku": "KSD-PTH-S", "size": "S", "colour": "Putih", "price": 55000 },
+          { "sku": "KSD-PTH-M", "size": "M", "colour": "Putih", "price": 58000 },
+          { "sku": "KSD-PTH-L", "size": "L", "colour": "Putih", "price": 61000 }
         ]
       },
       {
         "name": "Celana SD Merah",
         "variants": [
-          { "sku": "CSD-MRH-S", "size": "S", "price": 60000 },
-          { "sku": "CSD-MRH-M", "size": "M", "price": 63000 },
-          { "sku": "CSD-MRH-L", "size": "L", "price": 66000 }
+          { "sku": "CSD-MRH-S", "size": "S", "colour": "Merah", "price": 60000 },
+          { "sku": "CSD-MRH-M", "size": "M", "colour": "Merah", "price": 63000 },
+          { "sku": "CSD-MRH-L", "size": "L", "colour": "Merah", "price": 66000 }
         ]
       },
       {
         "name": "Kemeja SMP Putih",
         "variants": [
-          { "sku": "KSMP-PTH-M", "size": "M", "price": 68000 },
-          { "sku": "KSMP-PTH-L", "size": "L", "price": 71000 },
-          { "sku": "KSMP-PTH-XL", "size": "XL", "price": 74000 }
+          { "sku": "KSMP-PTH-M", "size": "M", "colour": "Putih", "price": 68000 },
+          { "sku": "KSMP-PTH-L", "size": "L", "colour": "Putih", "price": 71000 },
+          { "sku": "KSMP-PTH-XL", "size": "XL", "colour": "Putih", "price": 74000 }
         ]
       },
       {
         "name": "Celana SMP Biru",
         "variants": [
-          { "sku": "CSMP-BRU-M", "size": "M", "price": 72000 },
-          { "sku": "CSMP-BRU-L", "size": "L", "price": 75000 },
-          { "sku": "CSMP-BRU-XL", "size": "XL", "price": 78000 }
+          { "sku": "CSMP-BRU-M", "size": "M", "colour": "Biru", "price": 72000 },
+          { "sku": "CSMP-BRU-L", "size": "L", "colour": "Biru", "price": 75000 },
+          { "sku": "CSMP-BRU-XL", "size": "XL", "colour": "Biru", "price": 78000 }
         ]
       },
       {
         "name": "Rok SMA Abu-abu",
         "variants": [
-          { "sku": "RSMA-ABU-M", "size": "M", "price": 80000 },
-          { "sku": "RSMA-ABU-L", "size": "L", "price": 83000 },
-          { "sku": "RSMA-ABU-XL", "size": "XL", "price": 86000 }
+          { "sku": "RSMA-ABU-M", "size": "M", "colour": "Abu-abu", "price": 80000 },
+          { "sku": "RSMA-ABU-L", "size": "L", "colour": "Abu-abu", "price": 83000 },
+          { "sku": "RSMA-ABU-XL", "size": "XL", "colour": "Abu-abu", "price": 86000 }
         ]
       }
     ]

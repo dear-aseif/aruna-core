@@ -42,7 +42,7 @@ async function provision(c: Caller, file: string, name: string, timezone: string
     },
     "service",
   );
-  const doc = JSON.parse(readFileSync(`playbooks/${file}`, "utf8"));
+  const doc = JSON.parse(readFileSync(file, "utf8"));
   doc.business.name = `${name} ${run} (synthetic)`;
   doc.business.timezone = timezone;
   doc.schedule = { briefingTime };
@@ -53,11 +53,11 @@ async function provision(c: Caller, file: string, name: string, timezone: string
 const FAIL_SECTION = `test.fail.${run}`;
 const SERVICES_SECTION = `test.services.${run}`;
 beforeAll(async () => {
-  await provision(A, "denana.json", "Alpha", "Asia/Makassar", "07:30");
-  await provision(B, "denana.json", "Bravo", "Asia/Jakarta", "06:00");
-  await provision(D, "denana.json", `FAILING Delta`, "Asia/Jakarta", "06:00");
-  await provision(C, "denana.json", "Charlie", "Asia/Jakarta", "06:00");
-  await provision(E, "toko-seragam.json", "Echo", "Asia/Jakarta", "06:00");
+  await provision(A, "playbooks/denana.json", "Alpha", "Asia/Makassar", "07:30");
+  await provision(B, "playbooks/denana.json", "Bravo", "Asia/Jakarta", "06:00");
+  await provision(D, "playbooks/denana.json", `FAILING Delta`, "Asia/Jakarta", "06:00");
+  await provision(C, "playbooks/denana.json", "Charlie", "Asia/Jakarta", "06:00");
+  await provision(E, "apps/toko-seragam-retail/playbook.json", "Echo", "Asia/Jakarta", "06:00");
   registerBriefingSection({
     id: FAIL_SECTION,
     pack: "services",

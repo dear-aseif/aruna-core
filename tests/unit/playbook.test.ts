@@ -35,7 +35,7 @@ const retail = () => ({
   hours,
   thresholds: { lowStock: 5, approvalAmountLimit: 2_000_000 },
   templates: { supplierFollowUp: "Halo {supplier}, mohon kabar PO {poReference}: {item} x {quantity}." },
-  catalog: { products: [{ name: "Kemeja Putih", variants: [{ sku: "KP-S", size: "S", price: 65000 }, { sku: "KP-M", size: "M", price: 70000 }] }] },
+  catalog: { products: [{ name: "Kemeja Putih", variants: [{ sku: "KP-S", size: "S", colour: "Putih", price: 65000 }, { sku: "KP-M", size: "M", colour: "Putih", price: 70000 }] }] },
 });
 
 const services = () => ({
