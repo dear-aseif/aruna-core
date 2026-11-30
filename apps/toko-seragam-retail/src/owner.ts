@@ -4,6 +4,7 @@ import { getActivePlaybook } from "@/server/playbook";
 import { describeBoardError } from "@/server/board/service";
 import { ShellForbiddenError } from "@/server/workspace/shell";
 import { editProduct, editVariant, InvalidCatalogInputError, SkuTakenError, type EditResult } from "./catalog-edit";
+import { InvalidReceiptError, ReceiptConflictError, ReceiptPoNotOrderedError, recordGoodsReceipt, type ReceiptResult } from "./goods-receipt";
 import { InvalidStockError, setStock, type StockChange } from "./stock-service";
 /**
  * Owner operations of the Retail screens (task 12.2): the catalog and stock read models and the
@@ -130,10 +131,15 @@ export const editProductForOwner = (token: unknown, productId: unknown, input: {
   retailTx(token, (tx) => editProduct(tx, productId, input));
 export const editVariantForOwner = (token: unknown, variantId: unknown, input: { size?: unknown; colour?: unknown; sku?: unknown }): Promise<EditResult> =>
   retailTx(token, (tx) => editVariant(tx, variantId, input));
+/** Owner goods receipt (task 12.5): one DAL transaction; the tenant comes from the session. See goods-receipt.ts. */
+export const recordGoodsReceiptForOwner = (token: unknown, input: unknown): Promise<ReceiptResult> => retailTx(token, (tx) => recordGoodsReceipt(tx, input));
+
 /** HTTP mapping for the Retail routes. Null = not a known error; the caller rethrows. */
 export function describeRetailError(e: unknown): { status: number; code: string } | null {
   if (e instanceof NotRetailPackError) return { status: 404, code: "not_found" };
   if (e instanceof InvalidStockError || e instanceof InvalidCatalogInputError) return { status: 400, code: "invalid_input" };
+  if (e instanceof InvalidReceiptError) return { status: 400, code: "invalid_input" };
+  if (e instanceof ReceiptPoNotOrderedError || e instanceof ReceiptConflictError) return { status: 409, code: "conflict" };
   if (e instanceof SkuTakenError) return { status: 409, code: "sku_taken" };
   return describeBoardError(e);
 }
