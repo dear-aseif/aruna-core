@@ -4,6 +4,8 @@ import path from "node:path";
 import { withTenant, type Caller } from "../dal";
 import { hashPassword } from "../auth/password";
 import { activatePlaybook, validatePlaybook } from "../playbook";
+import { loadRetailCatalog, type CatalogLoadResult } from "../../../apps/toko-seragam-retail/src/catalog-loader";
+import type { RetailCatalog } from "../../../apps/toko-seragam-retail/src/pack";
 
 /**
  * Seed loader (task 2.5). Creates or converges the two proof tenants from the Playbook files named below (Denana: /playbooks, Toko Seragam: its application folder since task 12.1).
@@ -48,6 +50,8 @@ export interface SeedResult {
   profile: "created" | "password-reset" | "unchanged";
   playbook: "activated" | "unchanged";
   version: number;
+  /** Retail only: what the catalog loader inserted (task 12.1). Idempotent: a re-run inserts nothing. */
+  catalog?: CatalogLoadResult;
   /** Plaintext, present only when a password was just set. Print once; never persist. */
   credential?: { email: string; password: string };
 }
@@ -135,6 +139,11 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     version = r.version;
   }
 
+  // Step 3 (Retail, task 12.1): load the Playbook catalog into products/variants. Seeds only what is
+  // missing (design amendment #22), so a re-run inserts nothing and never overwrites owner edits.
+  const catalog =
+    t.pack === "retail" ? await withTenant(caller, (tx) => loadRetailCatalog(tx, pb.catalog as RetailCatalog), "service") : undefined;
+
   return {
     key: t.key,
     tenantId: t.tenantId,
@@ -142,6 +151,7 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     profile: step1.profile,
     playbook,
     version,
+    catalog,
     credential: password ? { email: t.ownerEmail, password } : undefined,
   };
 }

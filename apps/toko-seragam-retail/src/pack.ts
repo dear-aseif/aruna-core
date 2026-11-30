@@ -6,6 +6,8 @@ import type { ExportEntity } from "@/server/exports/registry";
 const variant = z.strictObject({
   sku: z.string().trim().min(1),
   size: z.string().trim().min(1),
+  /** Required per variant (founder decision, 30 Nov 2026). Stored in `variants.colour`. */
+  colour: z.string().trim().min(1),
   /** Whole currency units (IDR has no minor unit in practice). */
   price: z.number().int().nonnegative(),
 });

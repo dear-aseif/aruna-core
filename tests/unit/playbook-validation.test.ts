@@ -53,7 +53,7 @@ const COMMON: Path[] = [
 ];
 const RETAIL_ONLY: Path[] = [
   ["catalog", "products"], ["catalog", "products", 0, "name"], ["catalog", "products", 0, "variants"],
-  ["catalog", "products", 0, "variants", 0, "sku"], ["catalog", "products", 0, "variants", 0, "size"], ["catalog", "products", 0, "variants", 0, "price"],
+  ["catalog", "products", 0, "variants", 0, "sku"], ["catalog", "products", 0, "variants", 0, "size"], ["catalog", "products", 0, "variants", 0, "colour"], ["catalog", "products", 0, "variants", 0, "price"],
   ["thresholds", "lowStock"], ["templates", "supplierFollowUp"],
 ];
 const SERVICES_ONLY: Path[] = [

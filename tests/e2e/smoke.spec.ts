@@ -63,7 +63,7 @@ const fixtures = [
       hours,
       thresholds: { lowStock: 5 },
       templates: { supplierFollowUp: "Halo {supplier}, mohon kabar PO {poReference}: {item} x {quantity}." },
-      catalog: { products: [{ name: "Kemeja Putih", variants: [{ sku: "KP-S", size: "S", price: 65000 }] }] },
+      catalog: { products: [{ name: "Kemeja Putih", variants: [{ sku: "KP-S", size: "S", colour: "Putih", price: 65000 }] }] },
     },
   },
 ];

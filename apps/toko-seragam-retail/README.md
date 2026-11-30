@@ -24,10 +24,14 @@ Toko Seragam, a synthetic tenant seeded from
 
 ## What is in this folder
 
-- `playbook.json`: the shop's Playbook (catalog with prices, low-stock threshold,
-  follow-up template). Prices stay here; there is no price column in the database.
+- `playbook.json`: the shop's Playbook (catalog with size, colour and price per
+  variant, low-stock threshold, follow-up template). Colour is required per variant.
+  Prices stay here; there is no price column in the database.
 - `src/pack.ts`: the pack registration: the Playbook schema fragment, the screens,
   and the export entities. `src/server/packs/index.ts` registers it.
+- `src/catalog-loader.ts`: loads the Playbook catalog into `products` and `variants`.
+  Identity is (tenant, SKU); a re-run inserts nothing and never overwrites owner
+  edits. `npm run db:seed` runs it for the seeded shop.
 - `tests/`: the pack's tests (`npm test` runs them with the core tests).
 - Database tables, in `db/migrations/0011_retail_pack.sql`: `products`, `variants`
   (size, `colour`, `sku`, `stock_qty`), `suppliers`, `purchase_orders`, `po_lines`,
@@ -39,7 +43,7 @@ Toko Seragam, a synthetic tenant seeded from
 Task 12.1 (pack registration, entities, migration, application folder) is done in
 code. Catalog and stock screens (12.2), the stock routine (12.3), the supplier
 follow-up flow (12.4), goods receipt (12.5), and the briefing section and pack
-tests (12.6) are still to be built, as is loading catalog rows into the new tables.
+tests (12.6) are still to be built.
 
 ## Demo on the live core
 

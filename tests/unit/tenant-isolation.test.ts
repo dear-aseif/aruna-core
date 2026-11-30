@@ -45,7 +45,7 @@ const attemptCount = (c: Caller) =>
 const attemptsBy = (c: Caller) =>
   withTenant(c, (tx) =>
     tx.query<{ tenant_id: string; actor: string; actor_id: string; payload: { reason: string; table: string | null } }>(
-      "select tenant_id, actor, actor_id, payload from audit_log where type = $1 and actor_id = $2",
+      "select tenant_id, actor, actor_id, payload from audit_log where type = $1 and actor_id = $2 order by created_at, id",
       [CROSS_TENANT_AUDIT_TYPE, ACTOR],
     ),
   );
