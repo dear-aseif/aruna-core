@@ -15,7 +15,8 @@ async function main() {
     results.push(r);
     console.log(
       `${r.key} ${r.tenantId}: tenant ${r.tenantCreated ? "created" : "existing"}, owner profile ${r.profile}, playbook ${r.playbook} (v${r.version})` +
-        (r.catalog ? `, catalog +${r.catalog.productsInserted} product(s) +${r.catalog.variantsInserted} variant(s), ${r.catalog.variantsExisting} existing` : ""),
+        (r.catalog ? `, catalog +${r.catalog.productsInserted} product(s) +${r.catalog.variantsInserted} variant(s), ${r.catalog.variantsExisting} existing` : "") +
+        (r.inventory ? `, stock applied ${r.inventory.applied}, skipped ${r.inventory.skipped}` : ""),
     );
   }
 

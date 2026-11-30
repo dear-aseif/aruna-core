@@ -40,8 +40,9 @@ Toko Seragam, a synthetic tenant seeded from
 
 ## Status
 
-Task 12.1 (pack registration, entities, migration, application folder) is done in
-code. Catalog and stock screens (12.2), the stock routine (12.3), the supplier
+Task 12.1 (pack registration, entities, migration, application folder) and task 12.2
+(Catalog and Stock screens, stock service, `inventory.json` initial stock applied
+through the stock service by `npm run db:seed`) are done in code. The stock routine (12.3), the supplier
 follow-up flow (12.4), goods receipt (12.5), and the briefing section and pack
 tests (12.6) are still to be built.
 

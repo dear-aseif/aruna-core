@@ -32,6 +32,7 @@ describe("no hard-coded UI strings in the shell, layout or placeholder pages", (
   // JSX text nodes with letters, between > and <, outside braces.
   const targets = [
     ...files("src/components"),
+    ...files("apps"),
     "src/app/(workspace)/layout.tsx",
     ...files("src/app/(workspace)").filter((f) => f.endsWith("page.tsx")),
   ];

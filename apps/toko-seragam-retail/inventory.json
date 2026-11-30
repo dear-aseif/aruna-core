@@ -1,0 +1,20 @@
+{
+  "_note": "Synthetic initial stock for the seeded Toko Seragam tenant, applied through the stock service (task 12.2). The low-stock threshold is 5 in the Playbook: counts at or below it are flagged. 7 of 15 are low (including 5 at the boundary), 8 are not (including 6 just above it).",
+  "stock": {
+    "KSD-PTH-S": 12,
+    "KSD-PTH-M": 8,
+    "KSD-PTH-L": 3,
+    "CSD-MRH-S": 5,
+    "CSD-MRH-M": 14,
+    "CSD-MRH-L": 2,
+    "KSMP-PTH-M": 9,
+    "KSMP-PTH-L": 4,
+    "KSMP-PTH-XL": 1,
+    "CSMP-BRU-M": 11,
+    "CSMP-BRU-L": 6,
+    "CSMP-BRU-XL": 2,
+    "RSMA-ABU-M": 7,
+    "RSMA-ABU-L": 5,
+    "RSMA-ABU-XL": 15
+  }
+}

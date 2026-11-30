@@ -1,0 +1,47 @@
+import { NotFoundError, type TenantTx } from "@/server/dal";
+/**
+ * The Retail stock service (task 12.2, design §2.8). The one writer of `variants.stock_qty`:
+ * every stock change is applied here, with the before and after quantities, and one audit entry
+ * in the same transaction (the caller's DAL transaction). Nothing else may write the column.
+ */
+export const STOCK_CHANGED_AUDIT_TYPE = "retail.stock_changed";
+/** Where a stock change came from. Recorded in the audit entry. Later tasks add their own (for example goods receipt, 12.5). */
+export type StockChangeSource = "owner_edit" | "inventory_seed";
+/** Upper bound for one variant's count: a sanity limit well inside the integer column. */
+export const MAX_STOCK_QTY = 1_000_000;
+export class InvalidStockError extends Error {
+  constructor() {
+    super(`stock must be a whole number from 0 to ${MAX_STOCK_QTY}`);
+    this.name = "InvalidStockError";
+  }
+}
+export interface StockChange {
+  variantId: string;
+  sku: string;
+  before: number;
+  after: number;
+  delta: number;
+  /** False when the requested count equalled the current one: nothing was written and no audit entry exists. */
+  changed: boolean;
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function parseStockQty(v: unknown): number {
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > MAX_STOCK_QTY) throw new InvalidStockError();
+  return v;
+}
+/**
+ * Set one variant's stock count. The variant row is locked while the before value is read, so the
+ * recorded before/after pair is always consistent with what was replaced. A variant that is not
+ * visible to the caller's tenant is NotFoundError (row-level security hides other tenants' rows).
+ */
+export async function setStock(tx: TenantTx, variantId: string, quantity: unknown, source: StockChangeSource): Promise<StockChange> {
+  const after = parseStockQty(quantity);
+  if (typeof variantId !== "string" || !UUID.test(variantId)) throw new NotFoundError("variants");
+  const row = await tx.maybeOne<{ sku: string; stock_qty: number }>("select sku, stock_qty from variants where id = $1 for update", [variantId]);
+  if (!row) throw new NotFoundError("variants");
+  const before = row.stock_qty;
+  if (before === after) return { variantId, sku: row.sku, before, after, delta: 0, changed: false };
+  await tx.updateById("variants", variantId, { stock_qty: after, updated_at: new Date() });
+  await tx.audit(STOCK_CHANGED_AUDIT_TYPE, { variant_id: variantId, sku: row.sku, before, after, delta: after - before, source });
+  return { variantId, sku: row.sku, before, after, delta: after - before, changed: true };
+}

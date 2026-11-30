@@ -5,6 +5,7 @@ import { withTenant, type Caller } from "../dal";
 import { hashPassword } from "../auth/password";
 import { activatePlaybook, validatePlaybook } from "../playbook";
 import { loadRetailCatalog, type CatalogLoadResult } from "../../../apps/toko-seragam-retail/src/catalog-loader";
+import { loadInitialStock, parseInventory, type InventoryLoadResult } from "../../../apps/toko-seragam-retail/src/inventory-loader";
 import type { RetailCatalog } from "../../../apps/toko-seragam-retail/src/pack";
 
 /**
@@ -22,6 +23,8 @@ export interface SeedTenant {
   ownerEmail: string;
   /** Pack the Playbook must activate. */
   pack: "services" | "retail";
+  /** Retail only (task 12.2): separate inventory file with the initial stock, relative to the repository root. Applied through the stock service. */
+  inventoryFile?: string;
 }
 
 export const SEED_TENANTS: readonly SeedTenant[] = [
@@ -36,6 +39,7 @@ export const SEED_TENANTS: readonly SeedTenant[] = [
     key: "toko-seragam",
     tenantId: "5eed0000-0000-4000-8000-00000000a5e2",
     playbookFile: "apps/toko-seragam-retail/playbook.json",
+    inventoryFile: "apps/toko-seragam-retail/inventory.json",
     ownerEmail: "owner@toko-seragam.example",
     pack: "retail",
   },
@@ -52,6 +56,8 @@ export interface SeedResult {
   version: number;
   /** Retail only: what the catalog loader inserted (task 12.1). Idempotent: a re-run inserts nothing. */
   catalog?: CatalogLoadResult;
+  /** Retail only (task 12.2): initial stock applied through the stock service. A re-run applies nothing and keeps owner edits. */
+  inventory?: InventoryLoadResult;
   /** Plaintext, present only when a password was just set. Print once; never persist. */
   credential?: { email: string; password: string };
 }
@@ -144,6 +150,11 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
   const catalog =
     t.pack === "retail" ? await withTenant(caller, (tx) => loadRetailCatalog(tx, pb.catalog as RetailCatalog), "service") : undefined;
 
+  // Step 4 (Retail, task 12.2): initial stock from the separate inventory file, through the stock service.
+  const inventory =
+    t.pack === "retail" && t.inventoryFile
+      ? await withTenant(caller, async (tx) => loadInitialStock(tx, parseInventory(await readPlaybookFile(t.inventoryFile!, opts.root))), "service")
+      : undefined;
   return {
     key: t.key,
     tenantId: t.tenantId,
@@ -152,6 +163,7 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     playbook,
     version,
     catalog,
+    inventory,
     credential: password ? { email: t.ownerEmail, password } : undefined,
   };
 }

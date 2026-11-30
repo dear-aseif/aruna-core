@@ -744,6 +744,23 @@
         "chatSessionId": "sess_54c6f868-c18a-4abb-aec0-96efe49dce5c",
         "timestamp": 1796028677037
       }
+    ],
+    "12.2 Build catalog and stock screens (owner-editable); the stock service applies every stock change with before/after audit entries": [
+      {
+        "executionId": "5341507c-e001-4b4e-9e05-61ddb784877f",
+        "chatSessionId": "sess_3b0438ea-dee5-4d0c-abb8-8d268e401e97",
+        "timestamp": 1796034603665
+      },
+      {
+        "executionId": "b9da0c37-540e-45ea-9019-9a71af96fbce",
+        "chatSessionId": "sess_11993b06-9e7c-47eb-91df-8f595a07db8d",
+        "timestamp": 1796034648013
+      },
+      {
+        "executionId": "b9da0c37-540e-45ea-9019-9a71af96fbce",
+        "chatSessionId": "sess_11993b06-9e7c-47eb-91df-8f595a07db8d",
+        "timestamp": 1796035786515
+      }
     ]
   }
 }

@@ -32,7 +32,7 @@ describe("design tokens", () => {
     const primary = css.match(/--color-primary:\s*(#[0-9a-fA-F]+)/)?.[1];
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain(`themeColor: "${primary}"`);
   });
-  it.each(files("src"))("%s uses no raw palette, size or colour literals", (f) => {
+  it.each([...files("src"), ...files("apps")])("%s uses no raw palette, size or colour literals", (f) => {
     const src = readFileSync(f, "utf8");
     for (const [name, re] of FORBIDDEN) {
       // The PWA themeColor in the root layout is metadata (it cannot read a CSS variable); it must equal --color-primary.
