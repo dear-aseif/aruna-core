@@ -21,6 +21,7 @@ import {
 import {
   ApprovalNotPermittedError,
   DraftNotRevisableError,
+  ActionRefusedError,
   NoActionHandlerError,
   PaymentRuleFailedError,
   RevisionMismatchError,
@@ -31,6 +32,7 @@ import {
 } from "../approvals";
 import { NoCheckerRulesError, checkTaskWithReview } from "../checker";
 import { GatewayError } from "../gateway";
+import "../packs"; // pack composition point: the approval handlers and Checker rules of the packs must be registered
 import { resolveReviseCheckDeps, type ReviseCheckDeps } from "./check-deps";
 import { ShellForbiddenError } from "../workspace/shell";
 import type { Language } from "../../i18n/strings";
@@ -303,6 +305,6 @@ export function describeBoardError(e: unknown): { status: number; code: string }
   if (e instanceof ApprovalExpiredError) return { status: 409, code: "expired" };
   if (e instanceof NotAwaitingApprovalError || e instanceof DraftNotRevisableError) return { status: 409, code: "not_awaiting" };
   if (e instanceof RevisionMismatchError || e instanceof RevisionNotCheckedError) return { status: 409, code: "revision_changed" };
-  if (e instanceof NoActionHandlerError || e instanceof PaymentRuleFailedError) return { status: 409, code: "cannot_approve" };
+  if (e instanceof NoActionHandlerError || e instanceof PaymentRuleFailedError || e instanceof ActionRefusedError) return { status: 409, code: "cannot_approve" };
   return null;
 }

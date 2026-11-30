@@ -79,6 +79,16 @@ export class RefundNotExecutableError extends InvalidActionHandlerError {
   }
 }
 
+/**
+ * A handler refused to execute because the records no longer match the checked draft (thrown from
+ * `execute`, so the approval transaction rolls back: nothing was executed, nothing was decided).
+ */
+export class ActionRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ActionRefusedError";
+  }
+}
 /** The draft's action type has no registered handler. Nothing was executed. */
 export class NoActionHandlerError extends Error {
   constructor(readonly actionType: unknown) {

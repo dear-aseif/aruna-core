@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { withTenant } from "../../src/server/dal";
 import { closeAllPools } from "../../src/server/db";
-import { createBoardTask, createBoardTenant, taskState, type BoardTenant } from "../support/board-fixtures";
+import { createBoardTask, createBoardTenant, createFollowUpTask, taskState, type BoardTenant } from "../support/board-fixtures";
 import { deferTenantCleanup } from "../support/ledger";
 
 try {
@@ -18,8 +18,9 @@ let B: BoardTenant;
 
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
-  A = await createBoardTenant("a", run);
-  B = await createBoardTenant("b", run);
+  // Retail tenants: the approve / reject / revise tests run the real Retail follow-up action (task 12.4).
+  A = await createBoardTenant("a", run, "retail");
+  B = await createBoardTenant("b", run, "retail");
 });
 test.afterAll(async () => {
   deferTenantCleanup([A.tenantId, B.tenantId]);
@@ -65,11 +66,10 @@ test("wide viewport: every status is a column and the chips are gone", async ({ 
 });
 
 test("phone: approve changes the task through the approval gate exactly once", async ({ page }) => {
-  const title = `Approve ${run}`;
-  const id = await createBoardTask(A, title, "pending_approval");
+  const { id, supplier } = await createFollowUpTask(A, `Approve ${run}`, "pending_approval");
   await signIn(page, A);
   const card = column(page, "pending_approval").locator(`[data-task-id="${id}"]`);
-  await expect(card.getByTestId("task-draft")).toContainText("Contoh Pelanggan");
+  await expect(card.getByTestId("task-draft")).toContainText(supplier);
   await expect(card.getByTestId("task-deadline")).toHaveText(/^\d{2}:\d{2}$/);
   await card.getByRole("button", { name: "Approve" }).dblclick(); // a double tap must not run it twice
   await expect(card).toHaveCount(0);
@@ -79,7 +79,7 @@ test("phone: approve changes the task through the approval gate exactly once", a
 });
 
 test("phone: reject changes the task through the approval gate and runs nothing", async ({ page }) => {
-  const id = await createBoardTask(A, `Reject ${run}`, "pending_approval");
+  const { id } = await createFollowUpTask(A, `Reject ${run}`, "pending_approval");
   await signIn(page, A);
   await column(page, "pending_approval").locator(`[data-task-id="${id}"]`).getByRole("button", { name: "Reject" }).click();
   await expect(column(page, "pending_approval").locator(`[data-task-id="${id}"]`)).toHaveCount(0);
@@ -88,21 +88,23 @@ test("phone: reject changes the task through the approval gate and runs nothing"
   expect(await taskState(A, id)).toMatchObject({ status: "rejected", decisions: 1, executions: 0 });
 });
 
-test("phone: editing a Pending Approval draft re-checks it and returns it to Pending Approval at the new revision", async ({ page }) => {
-  const id = await createBoardTask(A, `Revise ${run}`, "pending_approval");
+test("phone: editing a Pending Approval draft re-checks it; a value that disagrees with the records goes back to Working with the anomaly", async ({ page }) => {
+  // The re-check runs the real Retail Checker. A passing re-check also calls the model review (a provider), so the
+  // browser test uses an edit the deterministic rules refuse: the model is never called. The passing path is covered
+  // in tests/unit/board.test.ts with the fake provider adapter.
+  const { id } = await createFollowUpTask(A, `Revise ${run}`, "pending_approval");
   await signIn(page, A);
   const card = column(page, "pending_approval").locator(`[data-task-id="${id}"]`);
   await card.getByRole("button", { name: "Edit draft" }).click();
-  await card.getByLabel("slot").fill("11:30");
+  await card.getByLabel("quantity").fill("99");
   await card.getByRole("button", { name: "Save changes" }).click();
-  // The same card is back in Pending Approval, showing the revised value; nothing is left In Review.
-  // Revise + Checker pass + board refresh can take several seconds on the dev server.
-  await expect(card.getByTestId("task-draft")).toContainText("11:30", { timeout: 20_000 });
-  await chip(page, "in_review").click();
-  await expect(column(page, "in_review").locator(`[data-task-id="${id}"]`)).toHaveCount(0);
-  expect(await taskState(A, id)).toMatchObject({ status: "pending_approval", revision: 2, executions: 0 });
+  await expect(card).toHaveCount(0, { timeout: 20_000 }); // no longer awaiting approval
+  await chip(page, "working").click();
+  await expect(column(page, "working").locator(`[data-task-id="${id}"]`)).toBeVisible();
+  const state = await taskState(A, id);
+  expect(state).toMatchObject({ status: "working", revision: 2, executions: 0 });
+  expect(state.anomaly).toContain("quantity");
 });
-
 test("an overdue task shows Expired, never Pending Approval, and cannot be approved", async ({ page }) => {
   const title = `Overdue ${run}`;
   const id = await createBoardTask(A, title, "overdue");

@@ -42,9 +42,19 @@ Toko Seragam, a synthetic tenant seeded from
 
 Task 12.1 (pack registration, entities, migration, application folder) and task 12.2
 (Catalog and Stock screens, stock service, `inventory.json` initial stock applied
-through the stock service by `npm run db:seed`) are done in code. The stock routine (12.3), the supplier
-follow-up flow (12.4), goods receipt (12.5), and the briefing section and pack
+through the stock service by `npm run db:seed`) are done in code. The stock routine (12.3) and the supplier
+follow-up flow (12.4) are done in code; goods receipt (12.5) and the briefing section and pack
 tests (12.6) are still to be built.
+## Supplier follow-up (task 12.4)
+- The owner asks in chat (the Maestro thread routes stock and follow-up wording to the Stock specialist, or write in the Stock thread).
+- `src/followup.ts` prepares the draft in code: the Playbook template is filled with the supplier, PO reference,
+  item and quantity read from the flagged variant's purchase order line. No model writes a fact.
+- No purchase order or supplier on record: no draft, no invented reference. The task stays Working with an anomaly
+  asking the owner which supplier / PO is meant (or to add the PO).
+- Checker rules (pack `retail`): required fields, supplier / PO reference / item equal the records, quantity equals the PO line's
+  `qty_ordered`, message equals the template filled with the draft's own fields. No Retail action here touches payment state.
+- Approval marks the draft sendable: one immutable `sendable_followups` row (migration 0012) written inside the approval
+  transaction. Recorded in-app only; nothing is sent.
 
 ## Demo on the live core
 

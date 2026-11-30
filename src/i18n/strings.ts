@@ -192,6 +192,10 @@ const en = {
   "audit.type.agent.action": "Agent action",
   "audit.type.model.attempt": "Model call",
   "audit.type.model.usage": "Model usage",
+  "audit.type.retail.followup_sendable": "Follow-up marked sendable",
+  "followup.needs.noItem": "Which item should I follow up on? Name its SKU (for example KSD-PTH-M) or a purchase order reference.",
+  "followup.needs.noPo": "There is no purchase order with outstanding quantity on record for {item}, so I have not drafted a follow-up and will not make up a reference. Add the purchase order first, or tell me which supplier and purchase order this belongs to.",
+  "followup.needs.choose": "More than one purchase order line could match: {options}. Tell me which one to follow up by naming its purchase order reference or SKU.",
 } as const;
 
 export type StringKey = keyof typeof en;
@@ -377,6 +381,10 @@ const id: Record<StringKey, string> = {
   "audit.type.agent.action": "Aksi agen",
   "audit.type.model.attempt": "Panggilan model",
   "audit.type.model.usage": "Penggunaan model",
+  "audit.type.retail.followup_sendable": "Tindak lanjut ditandai siap kirim",
+  "followup.needs.noItem": "Barang mana yang perlu ditindaklanjuti? Sebutkan SKU-nya (misalnya KSD-PTH-M) atau nomor referensi pesanan pembelian.",
+  "followup.needs.noPo": "Tidak ada pesanan pembelian dengan sisa jumlah yang tercatat untuk {item}, jadi saya belum membuat draf tindak lanjut dan tidak akan mengarang referensi. Tambahkan pesanan pembeliannya dulu, atau beri tahu saya pemasok dan pesanan pembelian mana yang dimaksud.",
+  "followup.needs.choose": "Lebih dari satu baris pesanan pembelian bisa cocok: {options}. Beri tahu saya mana yang ditindaklanjuti dengan menyebut referensi pesanan pembelian atau SKU-nya.",
 };
 
 export const STRINGS: Record<Language, Record<StringKey, string>> = { en, id };

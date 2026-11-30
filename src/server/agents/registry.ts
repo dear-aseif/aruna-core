@@ -18,6 +18,12 @@ export interface SpecialistDefinition {
   pack: string;
   /** Human-readable role label, shown as the thread title. Never the assistant's name. */
   label: string;
+  /**
+   * Words and phrases (any language) that send an owner's Maestro-thread command to this specialist
+   * (task 12.4). Matched as whole words, case-insensitively, by `specialistForCommand` (chat routing).
+   * Omitted: the specialist is reached only through its own thread.
+   */
+  keywords?: readonly string[];
 }
 
 const specialists = new Map<string, SpecialistDefinition>();
@@ -27,7 +33,7 @@ export function registerSpecialist(def: SpecialistDefinition): void {
   if (def.id === MAESTRO_AGENT) throw new Error("maestro is built into the core and cannot be registered");
   if (!def.pack || !def.label?.trim()) throw new Error(`specialist ${def.id} needs a pack and a label`);
   if (specialists.has(def.id)) throw new Error(`specialist already registered: ${def.id}`);
-  specialists.set(def.id, { ...def });
+  specialists.set(def.id, { ...def, keywords: def.keywords ? [...def.keywords] : undefined });
 }
 
 export function getSpecialist(id: unknown): SpecialistDefinition | null {

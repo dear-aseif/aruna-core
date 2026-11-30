@@ -9,7 +9,10 @@ import { getActivePlaybook } from "../playbook";
 import { getAssistantName, getUiLanguage } from "../settings";
 import { ShellForbiddenError } from "../workspace/shell";
 import { formatTimestamp } from "../board/history";
-import { routeChatMessage, type ChatRoute } from "./routing";
+import { listSpecialistsForPack } from "../agents";
+import { getActivePack } from "../playbook";
+import "../packs"; // pack composition point: registers the packs' specialists, executors, rules and handlers
+import { routeChatMessage, specialistForCommand, type ChatRoute } from "./routing";
 import type { Language } from "../../i18n/strings";
 /**
  * Chat operations (task 9.4, design §2.6 / §2.12, R4.1–R4.5). The tenant always comes from the
@@ -94,14 +97,20 @@ export async function sendChatMessage(
   if (typeof input.threadId !== "string") throw new NotFoundError("threads");
   const threadId = input.threadId;
   const body = input.body;
-  const route = await withTenant(caller, async (tx) => {
+  const { route, agent } = await withTenant(caller, async (tx) => {
     const thread = await tx.getById<ThreadRow>("threads", threadId); // another tenant's thread is invisible
-    return routeChatMessage({ threadAgent: thread.agent, body, agents: await queryKnownAgentsTx(tx) });
+    const route = routeChatMessage({ threadAgent: thread.agent, body, agents: await queryKnownAgentsTx(tx) });
+    // A command in the Maestro thread that is about a pack specialist's work goes to that specialist.
+    const agent =
+      route === "command"
+        ? specialistForCommand({ threadAgent: thread.agent, body, specialists: listSpecialistsForPack(await getActivePack(tx)) })
+        : null;
+    return { route, agent };
   });
   if (route === "question") {
     await askMaestro(caller, { threadId, body });
     return { route, threadId, task: null };
   }
-  const result = await submitCommand(caller, await gatewayFor(caller.tenantId), { threadId, body });
+  const result = await submitCommand(caller, await gatewayFor(caller.tenantId), { threadId, body, agent });
   return { route, threadId, task: { id: result.task.id, status: result.task.status } };
 }

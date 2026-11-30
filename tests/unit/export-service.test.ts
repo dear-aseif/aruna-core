@@ -80,6 +80,7 @@ describe("export contents (design §2.9)", () => {
       [
         "audit_log", "briefings", "business_profile", "catalog", "messages", "playbooks", "settings", "tasks", "threads",
         "goods_receipts", "po_lines", "products", "purchase_orders", "suppliers", "variants", // Retail Pack entities (task 12.1)
+        "sendable_followups", // Retail follow-ups marked sendable (task 12.4)
       ].sort(),
     );
     expect(summary.manifest).toMatchObject({

@@ -1,6 +1,7 @@
 import { listExportEntities, registerExportEntity } from "../exports/registry";
 import { retailExportEntities, retailPack } from "../../../apps/toko-seragam-retail/src/pack";
 import { lowStockStep } from "../../../apps/toko-seragam-retail/src/stock-routine";
+import { registerRetailFollowUp } from "../../../apps/toko-seragam-retail/src/followup";
 import { registerRoutineStep, stepsForPack } from "../routines/registry";
 import { getPack, registerPack } from "./registry";
 import { servicesPack } from "./services/fragment";
@@ -17,4 +18,6 @@ for (const e of retailExportEntities) {
 // A pack's routine steps run inside the shared routine (task 10.1 engine, task 12.3).
 if (!stepsForPack(lowStockStep.pack).some((s) => s.id === lowStockStep.id)) registerRoutineStep(lowStockStep);
 
+// The Retail supplier follow-up flow (task 12.4): Checker rules, approval handler, Stock specialist and executor.
+registerRetailFollowUp();
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";

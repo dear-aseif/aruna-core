@@ -19,9 +19,9 @@ describe("Retail Pack registration", () => {
     expect(getPack("retail")?.screens.map((s) => s.id)).toEqual(["catalog", "stock"]);
   });
 
-  it("registers its six tables for the owner export, with explicit valid columns", () => {
+  it("registers its seven tables for the owner export (six from 12.1, sendable_followups from 12.4), with explicit valid columns", () => {
     const names = retailExportEntities.map((e) => e.table).sort();
-    expect(names).toEqual(["goods_receipts", "po_lines", "products", "purchase_orders", "suppliers", "variants"]);
+    expect(names).toEqual(["goods_receipts", "po_lines", "products", "purchase_orders", "sendable_followups", "suppliers", "variants"]);
     for (const e of retailExportEntities) {
       expect(() => validateExportEntity(e)).not.toThrow();
       expect(e.columns).toContain("tenant_id");

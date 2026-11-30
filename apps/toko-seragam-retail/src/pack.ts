@@ -75,4 +75,11 @@ export const retailExportEntities: readonly ExportEntity[] = [
     owner: "retail",
   },
   { name: "goods_receipts", table: "goods_receipts", columns: ["id", "tenant_id", "po_id", "lines", "created_by", "created_at"], orderBy: ["created_at", "id"], owner: "retail" },
+  {
+    name: "sendable_followups",
+    table: "sendable_followups",
+    columns: ["id", "tenant_id", "task_id", "po_id", "po_line_id", "supplier_id", "variant_id", "revision", "message", "fields", "approved_by", "created_at"],
+    orderBy: ["created_at", "id"],
+    owner: "retail",
+  },
 ];

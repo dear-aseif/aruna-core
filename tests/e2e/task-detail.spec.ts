@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { closeAllPools } from "../../src/server/db";
-import { createBoardTask, createBoardTenant, type BoardTenant } from "../support/board-fixtures";
+import { createBoardTask, createBoardTenant, createFollowUpTask, type BoardTenant } from "../support/board-fixtures";
 import { deferTenantCleanup } from "../support/ledger";
 try {
   process.loadEnvFile(".env.local");
@@ -14,7 +14,7 @@ let A: BoardTenant;
 let B: BoardTenant;
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
-  A = await createBoardTenant("da", run);
+  A = await createBoardTenant("da", run, "retail"); // approving runs the real Retail follow-up action (task 12.4)
   B = await createBoardTenant("db", run);
 });
 test.afterAll(async () => {
@@ -29,10 +29,10 @@ async function signIn(page: Page, t: BoardTenant) {
   await expect(page).toHaveURL(/\/board$/, { timeout: 15_000 });
 }
 test("phone: card shows agent, origin and history; detail shows the audit trail; no sideways scroll", async ({ page }) => {
-  const id = await createBoardTask(A, `Detail ${run}`, "pending_approval");
+  const { id } = await createFollowUpTask(A, `Detail ${run}`, "pending_approval");
   await signIn(page, A);
   const card = page.locator(`[data-task-id="${id}"]`);
-  await expect(card.getByTestId("task-agent")).toHaveText("booking");
+  await expect(card.getByTestId("task-agent")).toHaveText("stock");
   await expect(card.getByTestId("task-origin")).toHaveText("Direct");
   await expect(card.getByTestId("task-checks").getByTestId("task-check")).toHaveCount(1);
   await card.getByRole("button", { name: "Approve" }).click();

@@ -788,6 +788,18 @@
         "chatSessionId": "sess_9e80c97b-6934-4215-9972-5e60661f2deb",
         "timestamp": 1796043939713
       }
+    ],
+    "12.4 Implement the supplier follow-up flow: draft generated from the Playbook template with item, quantity, and PO reference taken from records → Checker → Approval Gate → marked sendable (recorded in-app; no live channel in this slice). If the flagged item has no purchase order or supplier on record, no reference is invented: the task surfaces an anomaly asking the owner to select the supplier/PO (or supply the missing data) before any draft is produced": [
+      {
+        "executionId": "6170a067-5767-47e5-a085-421541158b3a",
+        "chatSessionId": "sess_16bfeeeb-f7d6-4d43-bd5c-8b6ff3dda3dc",
+        "timestamp": 1796045073888
+      },
+      {
+        "executionId": "6170a067-5767-47e5-a085-421541158b3a",
+        "chatSessionId": "sess_16bfeeeb-f7d6-4d43-bd5c-8b6ff3dda3dc",
+        "timestamp": 1796047538960
+      }
     ]
   }
 }

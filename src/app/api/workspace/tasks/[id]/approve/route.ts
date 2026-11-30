@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { approveFromBoard, describeBoardError } from "@/server/board";
 import { readSessionToken } from "@/server/workspace/session-cookie";
-import "@/server/approvals/e2e-handlers";
 
 export const dynamic = "force-dynamic";
 

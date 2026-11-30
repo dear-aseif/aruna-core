@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import "@/server/packs"; // the Retail pack registers its Stock specialist here (task 12.4)
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeAllPools, withTenantSession } from "@/server/db";
 import { withTenant, NotFoundError, type Caller } from "@/server/dal";
@@ -60,7 +61,8 @@ describe("thread uniqueness", () => {
     await withTenant(caller(R), (tx) => ensureThreadsTx(tx));
     await withTenant(caller(N), (tx) => ensureThreadsTx(tx));
     expect(await agents(S)).toEqual(["maestro", "test_scribe"]);
-    expect(await agents(R)).toEqual(["maestro", "test_counter", "test_counter_two"]);
+    // The real Stock specialist is registered by the Retail pack (task 12.4), next to the two test-only retail specialists.
+    expect(await agents(R)).toEqual(["maestro", "stock", "test_counter", "test_counter_two"]);
     expect(await agents(N)).toEqual(["maestro"]);
   });
 
