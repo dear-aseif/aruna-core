@@ -62,10 +62,13 @@ interface LineRecord {
   qty_ordered: number;
 }
 const itemLabel = (r: LineRecord) => `${r.product_name} ${r.size_label} (${r.sku})`;
+// Only a PO with status 'ordered' (placed, awaiting delivery) is a follow-up source. draft, received and
+// closed POs are never chased. The same select backs the approval-time re-check, so a PO that stops being
+// 'ordered' after the draft was checked fails that re-check (the records changed) instead of being marked sendable.
 const LINE_SELECT = `select l.id as line_id, po.id as po_id, po.reference, s.id as supplier_id, s.name as supplier_name,
          v.id as variant_id, v.sku, p.name as product_name, v.size_label, l.qty_ordered
     from po_lines l
-    join purchase_orders po on po.id = l.po_id and po.tenant_id = l.tenant_id
+    join purchase_orders po on po.id = l.po_id and po.tenant_id = l.tenant_id and po.status = 'ordered'
     join suppliers s on s.id = po.supplier_id and s.tenant_id = po.tenant_id
     join variants v on v.id = l.variant_id and v.tenant_id = l.tenant_id
     join products p on p.id = v.product_id and p.tenant_id = v.tenant_id`;
@@ -86,7 +89,7 @@ export function renderFollowUp(template: unknown, values: { supplier: string; po
     return map[key];
   });
 }
-/** The PO lines with quantity still outstanding, narrowed to the given variants / POs when given. */
+/** The lines of 'ordered' POs with quantity still outstanding, narrowed to the given variants / POs when given. */
 async function outstandingLines(tx: TenantTx, variantIds: string[] | null, poIds: string[] | null): Promise<LineRecord[]> {
   return tx.query<LineRecord>(
     `${LINE_SELECT}
@@ -243,7 +246,7 @@ export class FollowUpRecordsChangedError extends ActionRefusedError {
 export async function markFollowUpSendable(ctx: ActionContext): Promise<Record<string, unknown>> {
   const { tx, task, fields } = ctx;
   const rec = await lineById(tx, readPath(task.payload, "source.po_line_id"));
-  if (!rec) throw new FollowUpRecordsChangedError([{ rule: "retail.followup.source", message: "the purchase order line is no longer on record" }]);
+  if (!rec) throw new FollowUpRecordsChangedError([{ rule: "retail.followup.source", message: "the purchase order line is no longer on record as part of an ordered purchase order" }]);
   const sources = await loadFollowUpSources(tx, task);
   const drift = followUpRules.flatMap((r) => r.check({ fields, sources }));
   if (drift.length > 0) throw new FollowUpRecordsChangedError(drift);

@@ -37,12 +37,12 @@ async function seedShop(tenantId: string, label: string) {
 }
 
 /** One PO with lines `[sku, ordered, received]`, created `age` days before the business date. */
-async function makePo(tenantId: string, reference: string, age: number, lines: [string, number, number][]) {
+async function makePo(tenantId: string, reference: string, age: number, lines: [string, number, number][], status = "ordered") {
   return inTenant(tenantId, async (tx) => {
     const supplier = (await tx.query<{ id: string }>("select id from suppliers where name = 'Supplier Synthetic'"))[0]
       ?? (await tx.insert<{ id: string }>("suppliers", { tenant_id: tenantId, name: "Supplier Synthetic" }));
     const po = await tx.insert<{ id: string }>("purchase_orders", {
-      tenant_id: tenantId, supplier_id: supplier.id, reference, status: "ordered", created_at: daysAgo(age),
+      tenant_id: tenantId, supplier_id: supplier.id, reference, status, created_at: daysAgo(age),
     });
     for (const [sku, ordered, received] of lines) {
       const v = (await tx.query<{ id: string }>("select id from variants where sku = $1", [sku]))[0];
@@ -114,6 +114,16 @@ describe("stale purchase orders", () => {
     expect(r.created).toBe(0);
     expect(r.flags).toHaveLength(1);
     expect(await staleTasks(R1)).toHaveLength(1);
+  });
+
+  it("never flags an old, partly received DRAFT, RECEIVED or CLOSED PO: only 'ordered' can be stale", async () => {
+    await makePo(R1, `PO-DRAFT-${run}`, 12, [["CSD-MRH-M", 10, 4]], "draft");
+    await makePo(R1, `PO-CLOSED-${run}`, 12, [["CSD-MRH-M", 10, 4]], "closed");
+    await makePo(R1, `PO-RECV-${run}`, 12, [["CSD-MRH-M", 10, 4]], "received");
+    const r = await stale(R1);
+    expect(r.created).toBe(0);
+    expect(r.flags.map((f) => f.reference)).toEqual([`PO-OLD-${run}`]);
+    expect((await staleTasks(R1)).map((t) => t.payload.reference)).toEqual([`PO-OLD-${run}`]);
   });
 
   it("never changes stock or PO state", async () => {

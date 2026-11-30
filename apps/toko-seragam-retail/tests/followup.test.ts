@@ -39,11 +39,11 @@ const email = `followup-${run}@toko-seragam.example`;
 let password = "";
 const template = (supplier: string, ref: string, item: string, qty: number) =>
   `Halo ${supplier}, kami menindaklanjuti pesanan ${ref}: ${item} sebanyak ${qty}. Mohon konfirmasi jadwal pengiriman. Terima kasih.`;
-async function addPo(reference: string, supplierName: string, sku: string, ordered: number, received = 0) {
+async function addPo(reference: string, supplierName: string, sku: string, ordered: number, received = 0, status = "ordered") {
   return inTenant(async (tx) => {
     const supplier =
       (await tx.query<{ id: string }>("select id from suppliers where name = $1", [supplierName]))[0] ?? (await tx.insert<{ id: string }>("suppliers", { name: supplierName }));
-    const po = await tx.insert<{ id: string }>("purchase_orders", { supplier_id: supplier.id, reference, status: "ordered" });
+    const po = await tx.insert<{ id: string }>("purchase_orders", { supplier_id: supplier.id, reference, status });
     const v = (await tx.query<{ id: string }>("select id from variants where sku = $1", [sku]))[0];
     const line = await tx.insert<{ id: string }>("po_lines", { po_id: po.id, variant_id: v.id, qty_ordered: ordered, qty_received: received });
     return { poId: po.id, lineId: line.id };
@@ -150,6 +150,24 @@ describe("draft from records", () => {
     const h = await inTenant((tx) => getTaskHistory(tx, flagged.id));
     expect(h.some((e) => e.type === "checker.result" || e.type === "task.draft_revised")).toBe(false);
     expect(h.some((e) => e.type === "agent.action" && e.payload.action === "needs_owner_input")).toBe(true);
+    expect(await sendable(flagged.id)).toHaveLength(0);
+  });
+  it.each(["draft", "closed"])("an old, partly received %s PO is not a source: the owner gets the no-PO prompt and NO draft", async (status) => {
+    const sku = status === "draft" ? "KSD-PTH-M" : "CSMP-BRU-M"; // not low stock: its own Stock task, so no other test's task is touched
+    const v = await inTenant(async (tx) => (await tx.query<{ id: string }>("select id from variants where sku = $1", [sku]))[0]);
+    const flagged = await inTenant((tx) =>
+      tx.insert<TaskRow>("tasks", { title: `No-PO case ${status}`, origin: "routine", agent: "stock", created_by: ROUTINE_ACTOR_ID, payload: JSON.stringify({ kind: "retail.low_stock", variant_id: v.id, sku }) }),
+    );
+    await addPo(`PO-${status.toUpperCase()}-${run}`, "Pemasok Contoh E", sku, 10, 4, status);
+    await inTenant((tx) => tx.query("update purchase_orders set created_at = now() - interval '30 days' where reference = $1", [`PO-${status.toUpperCase()}-${run}`]));
+    const { fake, gateway } = gw(OK);
+    const r = await executeTask(TENANT, gateway, flagged.id, { packId: "retail" });
+    expect(r.draftAttached).toBe(false);
+    expect(r.needsInput).toMatch(/no purchase order/i);
+    const t = await task(flagged.id);
+    expect(t.status).toBe("working");
+    expect(t.payload).not.toHaveProperty("fields");
+    expect(fake.calls).toHaveLength(0);
     expect(await sendable(flagged.id)).toHaveLength(0);
   });
   it("an Indonesian-language tenant gets the prompt in Indonesian", async () => {

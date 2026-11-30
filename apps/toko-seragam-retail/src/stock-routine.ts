@@ -101,7 +101,9 @@ export async function flagLowStockTx(tx: TenantTx, threshold: number): Promise<L
 }
 
 /**
- * Stale purchase orders (design amendment #21, founder decision D, 30 Nov 2026). A PO is stale when
+ * Stale purchase orders (design amendment #21, founder decision D, 30 Nov 2026). Only a PO with status
+ * 'ordered' (placed, awaiting delivery) can be stale: a draft is not yet placed, and received and closed
+ * POs are never chased. An ordered PO is stale when
  * it is not fully received (summed po_lines.qty_received below summed qty_ordered; qty_received is
  * the accumulated goods-receipt deltas) and was created more than STALE_PO_DAYS days before the
  * run's business date (both as calendar dates in the tenant timezone). Each stale PO gets its own
@@ -146,7 +148,8 @@ export async function flagStalePurchaseOrdersTx(tx: TenantTx, businessDate: stri
             ($1::date - (po.created_at at time zone $2)::date)::int as age_days
        from purchase_orders po
        join suppliers s on s.id = po.supplier_id and s.tenant_id = po.tenant_id
-      where ($1::date - (po.created_at at time zone $2)::date) > $3
+      where po.status = 'ordered'
+        and ($1::date - (po.created_at at time zone $2)::date) > $3
         and (select coalesce(sum(l.qty_received), 0) < coalesce(sum(l.qty_ordered), 0) from po_lines l where l.po_id = po.id and l.tenant_id = po.tenant_id)
       order by po.created_at, po.reference`,
     [businessDate, timezone, STALE_PO_DAYS],

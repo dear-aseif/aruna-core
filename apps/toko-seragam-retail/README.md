@@ -49,7 +49,10 @@ tests (12.6) are still to be built.
 - The owner asks in chat (the Maestro thread routes stock and follow-up wording to the Stock specialist, or write in the Stock thread).
 - `src/followup.ts` prepares the draft in code: the Playbook template is filled with the supplier, PO reference,
   item and quantity read from the flagged variant's purchase order line. No model writes a fact.
-- No purchase order or supplier on record: no draft, no invented reference. The task stays Working with an anomaly
+- Only a purchase order with status `ordered` counts (placed, awaiting delivery; the other statuses are `draft`,
+  `received` and `closed`). A draft or closed PO is never flagged stale and never used as a follow-up source, even
+  when it is old and partly received. The approval-time re-check uses the same rule.
+- No ordered purchase order or supplier on record: no draft, no invented reference. The task stays Working with an anomaly
   asking the owner which supplier / PO is meant (or to add the PO).
 - Checker rules (pack `retail`): required fields, supplier / PO reference / item equal the records, quantity equals the PO line's
   `qty_ordered`, message equals the template filled with the draft's own fields. No Retail action here touches payment state.
