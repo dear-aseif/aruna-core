@@ -28,6 +28,32 @@ export interface BriefingSection {
   collect(tx: TenantTx, ctx: SectionContext): Promise<unknown>;
 }
 
+/**
+ * A routine step (task 12.3): work a pack does inside the shared routine run, for its own tenants
+ * only, before the briefing sections are collected (so a section sees the step's result). It runs
+ * on the run's tenant transaction: its writes (tasks, audit) commit or roll back with the run, and a
+ * throw fails the run like a failing section. It must be idempotent: a failed run is retried.
+ */
+export interface RoutineStep {
+  /** Unique across the registry; prefix with the pack id (e.g. "retail.low_stock"). */
+  id: string;
+  /** The pack id whose tenants run this step. */
+  pack: string;
+  run(tx: TenantTx, ctx: SectionContext): Promise<unknown>;
+}
+
+const steps = new Map<string, RoutineStep>();
+
+export function registerRoutineStep(step: RoutineStep): void {
+  if (steps.has(step.id)) throw new Error(`routine step already registered: ${step.id}`);
+  steps.set(step.id, step);
+}
+
+/** The steps that apply to a tenant of `pack`, in registration order. */
+export function stepsForPack(pack: string): RoutineStep[] {
+  return [...steps.values()].filter((s) => s.pack === pack);
+}
+
 const sections = new Map<string, BriefingSection>();
 
 export function registerBriefingSection(section: BriefingSection): void {

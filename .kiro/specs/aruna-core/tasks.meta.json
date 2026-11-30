@@ -761,6 +761,18 @@
         "chatSessionId": "sess_11993b06-9e7c-47eb-91df-8f595a07db8d",
         "timestamp": 1796035786515
       }
+    ],
+    "12.3 Implement the stock routine: variants at or below the Playbook threshold are flagged in a Stock Task": [
+      {
+        "executionId": "f78a3245-76b8-4b47-87d6-7da190a9f78e",
+        "chatSessionId": "sess_9e80c97b-6934-4215-9972-5e60661f2deb",
+        "timestamp": 1796038419442
+      },
+      {
+        "executionId": "f78a3245-76b8-4b47-87d6-7da190a9f78e",
+        "chatSessionId": "sess_9e80c97b-6934-4215-9972-5e60661f2deb",
+        "timestamp": 1796041275276
+      }
     ]
   }
 }

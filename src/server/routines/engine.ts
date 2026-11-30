@@ -3,7 +3,8 @@ import { listActiveTenantIds } from "../db";
 import { getActivePlaybook, NoActivePlaybookError } from "../playbook";
 import { expireTaskIfOverdue } from "../tasks";
 import "./core-sections";
-import { sectionsForPack, type SectionContext } from "./registry";
+import "../packs"; // pack composition point: packs register their routine steps and sections here
+import { sectionsForPack, stepsForPack, type SectionContext } from "./registry";
 import { decideBriefing, previousDate } from "./schedule";
 
 /**
@@ -96,6 +97,11 @@ async function runTenant(tenantId: string, now: Date | undefined): Promise<Tenan
 
       const expired = await applyApprovalExpiry(tx);
       const ctx: SectionContext = { scheduleDate: d.date, previousDate: previousDate(d.date), timezone, pack: playbook.pack, playbook };
+      const stepIds: string[] = [];
+      for (const step of stepsForPack(playbook.pack)) {
+        await step.run(tx, ctx);
+        stepIds.push(step.id);
+      }
       const collected: CollectedSection[] = [];
       for (const s of sectionsForPack(playbook.pack)) collected.push({ id: s.id, facts: await s.collect(tx, ctx) });
       if (sink) await sink(tx, { scheduleDate: d.date, sections: collected }, ctx);
@@ -108,6 +114,7 @@ async function runTenant(tenantId: string, now: Date | undefined): Promise<Tenan
         pack: playbook.pack,
         sections: collected.map((c) => c.id),
         approvals_expired: expired,
+        steps: stepIds,
       });
       return { tenantId, outcome: "ran", scheduleDate: d.date };
     },

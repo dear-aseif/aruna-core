@@ -1,5 +1,7 @@
 import { listExportEntities, registerExportEntity } from "../exports/registry";
 import { retailExportEntities, retailPack } from "../../../apps/toko-seragam-retail/src/pack";
+import { lowStockStep } from "../../../apps/toko-seragam-retail/src/stock-routine";
+import { registerRoutineStep, stepsForPack } from "../routines/registry";
 import { getPack, registerPack } from "./registry";
 import { servicesPack } from "./services/fragment";
 
@@ -12,5 +14,7 @@ for (const def of [retailPack, servicesPack]) {
 for (const e of retailExportEntities) {
   if (!listExportEntities().some((x) => x.name === e.name)) registerExportEntity(e);
 }
+// A pack's routine steps run inside the shared routine (task 10.1 engine, task 12.3).
+if (!stepsForPack(lowStockStep.pack).some((s) => s.id === lowStockStep.id)) registerRoutineStep(lowStockStep);
 
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";
