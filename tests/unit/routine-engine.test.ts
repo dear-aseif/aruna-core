@@ -143,6 +143,8 @@ describe("routine engine: deactivated tenants", () => {
   });
 });
 
+/** The Retail stock section id (apps/toko-seragam-retail/src/briefing-section.ts, task 12.6). */
+const RETAIL_STOCK_SECTION_ID = "retail.stock_flags";
 describe("routine engine: shared routine and section registry", () => {
   it("core sections run for both packs; a pack's section runs only for that pack; the sink sees the facts", async () => {
     const seen = new Map<string, BriefingRun>();
@@ -153,7 +155,8 @@ describe("routine engine: shared routine and section registry", () => {
     expect(r.failed).toBe(0);
     const ids = (c: Caller) => seen.get(c.tenantId)!.sections.map((s) => s.id);
     expect(ids(B)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals, SERVICES_SECTION, FAIL_SECTION]);
-    expect(ids(E)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals]);
+    // E is a Retail tenant: core sections plus the Retail stock section (task 12.6), never the Services ones.
+    expect(ids(E)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals, RETAIL_STOCK_SECTION_ID]);
     expect((await routineAudit(E))[0].payload.sections).toEqual(ids(E));
   });
 

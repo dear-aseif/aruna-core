@@ -126,7 +126,7 @@ export interface StalePoRun {
   flags: StalePoFlag[];
   created: number;
 }
-interface StalePoRow {
+export interface StalePoRow {
   id: string;
   reference: string;
   supplier_id: string;
@@ -141,9 +141,9 @@ interface StalePoLineRow {
   qty_received: number;
 }
 
-export async function flagStalePurchaseOrdersTx(tx: TenantTx, businessDate: string, timezone: string): Promise<StalePoRun> {
-  await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`retail.stale_po:${tx.tenantId}`]);
-  const stale = await tx.query<StalePoRow>(
+/** The stale-PO rule as a read-only query (shared by the routine step and the briefing section). */
+export async function queryStalePurchaseOrders(tx: TenantTx, businessDate: string, timezone: string): Promise<StalePoRow[]> {
+  return tx.query<StalePoRow>(
     `select po.id, po.reference, po.supplier_id, s.name as supplier_name,
             ($1::date - (po.created_at at time zone $2)::date)::int as age_days
        from purchase_orders po
@@ -154,6 +154,10 @@ export async function flagStalePurchaseOrdersTx(tx: TenantTx, businessDate: stri
       order by po.created_at, po.reference`,
     [businessDate, timezone, STALE_PO_DAYS],
   );
+}
+export async function flagStalePurchaseOrdersTx(tx: TenantTx, businessDate: string, timezone: string): Promise<StalePoRun> {
+  await tx.query("select pg_advisory_xact_lock(hashtext($1))", [`retail.stale_po:${tx.tenantId}`]);
+  const stale = await queryStalePurchaseOrders(tx, businessDate, timezone);
   if (stale.length === 0) return { flags: [], created: 0 };
   const lines = await tx.query<StalePoLineRow>(
     `select l.po_id, l.variant_id, v.sku, l.qty_ordered, l.qty_received

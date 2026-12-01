@@ -1,6 +1,7 @@
 import { listExportEntities, registerExportEntity } from "../exports/registry";
 import { retailExportEntities, retailPack } from "../../../apps/toko-seragam-retail/src/pack";
 import { lowStockStep } from "../../../apps/toko-seragam-retail/src/stock-routine";
+import { registerRetailBriefingSection } from "../../../apps/toko-seragam-retail/src/briefing-section";
 import { registerRetailFollowUp } from "../../../apps/toko-seragam-retail/src/followup";
 import { registerRoutineStep, stepsForPack } from "../routines/registry";
 import { getPack, registerPack } from "./registry";
@@ -20,4 +21,6 @@ if (!stepsForPack(lowStockStep.pack).some((s) => s.id === lowStockStep.id)) regi
 
 // The Retail supplier follow-up flow (task 12.4): Checker rules, approval handler, Stock specialist and executor.
 registerRetailFollowUp();
+// The Retail briefing section (task 12.6): current stock flags, for Retail tenants only.
+registerRetailBriefingSection();
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";

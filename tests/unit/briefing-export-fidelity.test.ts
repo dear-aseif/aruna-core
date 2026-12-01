@@ -9,7 +9,7 @@ import { hashPassword } from "@/server/auth/password";
 import { signInWithPassword } from "@/server/auth";
 import { requestOwnExport } from "@/server/exports";
 import { readZip } from "@/server/exports/archive";
-import { CORE_EXPORT_ENTITIES } from "@/server/exports/registry";
+import { CORE_EXPORT_ENTITIES, listExportEntities } from "@/server/exports/registry";
 import { activatePlaybook } from "@/server/playbook";
 import { CORE_SECTION_IDS, runBriefingRoutines, setBriefingSink } from "@/server/routines";
 import { checkedTransition } from "../support/checked-transition";
@@ -151,11 +151,12 @@ describe("briefing fidelity: every stated fact is checked against its source rec
 });
 
 describe("export completeness: row-level, against the source tables", () => {
-  it("every registered core entity is in the archive, with the same rows (ids) as its source table, threads and messages included", async () => {
+  it("every registered entity (core and pack) is in the archive, with the same rows (ids) as its source table, threads and messages included", async () => {
     const { archive, summary } = await requestOwnExport(ownerToken);
     const files = new Map(readZip(archive).map((f) => [f.path, Buffer.from(f.data).toString("utf8")]));
     expect(CORE_EXPORT_ENTITIES.map((e) => e.name)).toEqual(expect.arrayContaining(["threads", "messages", "tasks", "briefings", "audit_log", "playbooks", "settings", "business_profile"]));
-    for (const e of CORE_EXPORT_ENTITIES) {
+    // Registry-driven: core entities plus every pack-registered one (Retail registers its tables in 12.1/12.4).
+    for (const e of listExportEntities()) {
       expect(files.has(`${e.name}.json`), e.name).toBe(true);
       expect(files.has(`${e.name}.csv`), e.name).toBe(true);
       const exported = JSON.parse(files.get(`${e.name}.json`)!) as Record<string, unknown>[];

@@ -43,8 +43,11 @@ Toko Seragam, a synthetic tenant seeded from
 Task 12.1 (pack registration, entities, migration, application folder) and task 12.2
 (Catalog and Stock screens, stock service, `inventory.json` initial stock applied
 through the stock service by `npm run db:seed`) are done in code. The stock routine (12.3) and the supplier
-follow-up flow (12.4) are done in code; goods receipt (12.5) and the briefing section and pack
-tests (12.6) are still to be built.
+follow-up flow (12.4) and goods receipt (12.5) are done in code. Task 12.6 adds the Retail
+briefing section `retail.stock_flags` (`src/briefing-section.ts`: variants at or below the
+Playbook threshold and stale purchase orders, read from records and rendered from the EN/ID
+strings table; registered for Retail tenants only from `src/server/packs/index.ts`) and the pack
+tests in `tests/stock-briefing.test.ts`.
 ## Supplier follow-up (task 12.4)
 - The owner asks in chat (the Maestro thread routes stock and follow-up wording to the Stock specialist, or write in the Stock thread).
 - `src/followup.ts` prepares the draft in code: the Playbook template is filled with the supplier, PO reference,
