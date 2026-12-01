@@ -832,6 +832,25 @@
         "chatSessionId": "sess_ea475dd6-b99f-4ab8-bd52-f235a74d6b63",
         "timestamp": 1796080487209
       }
+    ],
+    "12.6 Add the Retail briefing section (current stock flags) and write pack tests: stock arithmetic, variance flagging, follow-up draft field fidelity, a receipt-retry test (submitting the same receipt twice changes stock exactly once — idempotent), a concurrent-receipt test (two receipts recorded at the same time each apply exactly once), and a no-PO follow-up test (a flagged item without a purchase order produces an owner prompt, never an invented reference)": [
+      {
+        "executionId": "c3314403-3079-4d7f-ad33-2b15515af873",
+        "chatSessionId": "sess_32ba20a4-f709-45dd-b43c-73e8ee22a6f8",
+        "timestamp": 1796081321220
+      },
+      {
+        "executionId": "fcea0672-bd69-427e-8cb6-cc42e4fde1eb",
+        "chatSessionId": "sess_32ba20a4-f709-45dd-b43c-73e8ee22a6f8",
+        "timestamp": 1796083508761
+      }
+    ],
+    "12. Retail Pack — Toko Seragam": [
+      {
+        "executionId": "fcea0672-bd69-427e-8cb6-cc42e4fde1eb",
+        "chatSessionId": "sess_32ba20a4-f709-45dd-b43c-73e8ee22a6f8",
+        "timestamp": 1796083508813
+      }
     ]
   }
 }
