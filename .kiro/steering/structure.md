@@ -43,7 +43,8 @@ source of truth for behavior; this file only says where things live.
   `tests/e2e/`.
 - **Environment names are locked** by `.env.example`: `DATABASE_URL_MIGRATOR`,
   `DATABASE_URL_APP`, `DATABASE_URL_SERVICE`, `AUTH_SECRET`, `AUTH_URL`,
-  `BEDROCK_REGION`, `BEDROCK_MODEL_ID`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`.
+  `BEDROCK_REGION`, `BEDROCK_MODEL_ID`, `BEDROCK_FALLBACK_MODEL_ID` (optional),
+  `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`.
   Do not rename or add variables without updating `.env.example` and this
   list in the same change.
 - **Never commit:** `node_modules/`, `.next/`, `test-results/`,

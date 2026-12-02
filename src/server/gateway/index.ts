@@ -5,6 +5,8 @@ export type { CallContext, CallOutcome, CallOutcomeKind, GatewayAccounting } fro
 export {
   adapterForTenant,
   createAdapter,
+  fallbackAdapterFor,
+  gatewayForTenant,
   loadTenantModelConfig,
   resolveModelConfig,
   DEFAULT_PROVIDER,

@@ -1,7 +1,8 @@
 import { withTenant, type Caller } from "../dal";
 import { createBedrockAdapter, type BedrockSender } from "./adapters/bedrock";
 import { GatewayError } from "./errors";
-import type { ProviderAdapter } from "./types";
+import { createModelGateway } from "./gateway";
+import type { ModelGateway, ProviderAdapter } from "./types";
 
 /** Providers an adapter exists for. Anything else in `settings.model_provider` is refused. */
 export const SUPPORTED_PROVIDERS = ["bedrock"] as const;
@@ -92,4 +93,26 @@ export function createAdapter(config: ModelConfig, env: Env = process.env, clien
 /** Resolve the tenant's configuration and build its adapter. */
 export async function adapterForTenant(tenantId: string, env: Env = process.env): Promise<ProviderAdapter> {
   return createAdapter(await loadTenantModelConfig(tenantId, env), env);
+}
+
+/**
+ * The optional failover adapter: BEDROCK_FALLBACK_MODEL_ID on the same provider and region.
+ * Unset, blank or CHANGE_ME means no failover. Same model as the primary also means none (the
+ * gateway ignores it).
+ */
+export function fallbackAdapterFor(config: ModelConfig, env: Env = process.env, client?: BedrockSender): ProviderAdapter | undefined {
+  switch (config.provider) {
+    case "bedrock": {
+      const id = clean(env.BEDROCK_FALLBACK_MODEL_ID);
+      if (!id || id === "CHANGE_ME" || id === config.modelId) return undefined;
+      if (!MODEL_ID.test(id)) throw new GatewayError("invalid_request", "invalid BEDROCK_FALLBACK_MODEL_ID");
+      return createBedrockAdapter({ region: envValue(env, "BEDROCK_REGION"), modelId: id, client });
+    }
+  }
+}
+
+/** The tenant's gateway: its configured adapter, with the project fallback model when one is configured. */
+export async function gatewayForTenant(tenantId: string, env: Env = process.env): Promise<ModelGateway> {
+  const config = await loadTenantModelConfig(tenantId, env);
+  return createModelGateway(createAdapter(config, env), { fallback: fallbackAdapterFor(config, env) });
 }

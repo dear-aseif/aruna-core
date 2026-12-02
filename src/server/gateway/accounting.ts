@@ -29,6 +29,8 @@ export interface CallContext {
   association: Association;
   provider: string;
   model: string;
+  /** Set on the fallback attempt of a failover: the primary it replaced. */
+  failoverFrom?: { provider: string; model: string };
 }
 
 export interface CallOutcome {
@@ -37,6 +39,11 @@ export interface CallOutcome {
   durationMs: number;
   /** Visible error text for failures (recorded on the task when one is associated). */
   error?: string;
+  /**
+   * Set on a failed primary attempt that is being retried on the fallback. The associated task is
+   * not failed by this attempt (the fallback attempt decides), and the entry names the fallback.
+   */
+  failedOverTo?: { provider: string; model: string };
 }
 
 export interface GatewayAccounting {
@@ -56,6 +63,9 @@ function describe(ctx: CallContext): Record<string, unknown> {
     model: ctx.model,
     association: ctx.association.kind,
     ...(ctx.association.kind === "routine" ? { routine_context: ctx.association.routineContext } : {}),
+    ...(ctx.failoverFrom
+      ? { failover_from_provider: ctx.failoverFrom.provider, failover_from_model: ctx.failoverFrom.model }
+      : {}),
   };
 }
 
@@ -87,7 +97,7 @@ export const dalAccounting: GatewayAccounting = {
     const taskId = taskIdOf(ctx.association);
     await withTenant(caller(ctx.tenantId), async (tx) => {
       let taskState: "failed" | "not_transitioned" | undefined;
-      if (o.outcome !== "success" && taskId) {
+      if (o.outcome !== "success" && taskId && !o.failedOverTo) {
         try {
           await transitionTask(tx, taskId, "failed", {
             error: o.error ?? `model call failed (${o.outcome})`,
@@ -108,6 +118,9 @@ export const dalAccounting: GatewayAccounting = {
           duration_ms: o.durationMs,
           ...(o.usage ? { input_tokens: o.usage.inputTokens, output_tokens: o.usage.outputTokens } : {}),
           ...(o.error ? { error: o.error } : {}),
+          ...(o.failedOverTo
+            ? { failed_over_to_provider: o.failedOverTo.provider, failed_over_to_model: o.failedOverTo.model }
+            : {}),
           ...(taskState ? { task_state: taskState } : {}),
         },
         taskId,

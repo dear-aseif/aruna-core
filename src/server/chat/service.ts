@@ -4,7 +4,7 @@ import { NotFoundError } from "../dal/errors";
 import { InvalidMessageError, ensureThreadsTx, listMessagesTx, listThreadsTx, type ThreadRow } from "../threads";
 import { askMaestro, queryKnownAgentsTx } from "../maestro";
 import { submitCommand } from "../runtime";
-import { adapterForTenant, createModelGateway, type ModelGateway } from "../gateway";
+import { gatewayForTenant, type ModelGateway } from "../gateway";
 import { getActivePlaybook } from "../playbook";
 import { getAssistantName, getUiLanguage } from "../settings";
 import { ShellForbiddenError } from "../workspace/shell";
@@ -82,7 +82,7 @@ export async function loadChat(token: unknown, threadId?: string | null): Promis
 }
 /** Builds the gateway for a tenant's model calls. Production: the tenant's configured adapter. Tests inject another. */
 export type GatewayFactory = (tenantId: string) => Promise<ModelGateway>;
-export const defaultGatewayFactory: GatewayFactory = async (tenantId) => createModelGateway(await adapterForTenant(tenantId));
+export const defaultGatewayFactory: GatewayFactory = (tenantId) => gatewayForTenant(tenantId);
 /**
  * The owner sends a message in a thread. The route (see routing.ts) decides: a recognized question
  * is answered by the Maestro and creates no task; anything else is a command and creates a task.

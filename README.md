@@ -57,7 +57,8 @@ cp .env.example .env.local
 
 Names (see `.env.example`): `DATABASE_URL_MIGRATOR`, `DATABASE_URL_APP`,
 `DATABASE_URL_SERVICE`, `AUTH_SECRET`, `AUTH_URL`, `NEXT_PUBLIC_APP_URL`,
-`BEDROCK_REGION`, `BEDROCK_MODEL_ID`, `CRON_SECRET`. For local runs set `AUTH_URL`
+`BEDROCK_REGION`, `BEDROCK_MODEL_ID`, `BEDROCK_FALLBACK_MODEL_ID` (optional),
+`CRON_SECRET`. For local runs set `AUTH_URL`
 and `NEXT_PUBLIC_APP_URL` to `http://localhost:3000`. Bedrock credentials come from
 the AWS default credential chain: on a laptop export the server-side
 `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the shell that runs the app (they

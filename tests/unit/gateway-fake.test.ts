@@ -11,6 +11,7 @@ import {
   adapterForTenant,
   createAdapter,
   createModelGateway,
+  fallbackAdapterFor,
   loadTenantModelConfig,
   resolveModelConfig,
   SUPPORTED_PROVIDERS,
@@ -219,5 +220,116 @@ describe("tenant model configuration read from the database (5.2 gate)", () => {
 
     // another tenant's settings are not affected
     expect((await loadTenantModelConfig(OWNER.tenantId, ENV)).source).toBe("default");
+  });
+});
+
+describe("model failover (S3 gate fix 14.4)", () => {
+  const fallbackFake = (...b: Parameters<typeof createFakeAdapter>) => ({ ...createFakeAdapter(...b), model: "fake-fallback-1" });
+  const attemptsFor = async (taskId: string) =>
+    (await withTenant(OWNER, (tx) => getTaskHistory(tx, taskId))).filter((e) => e.type === "model.attempt");
+
+  it("primary provider failure: the fallback answers, both attempts are accounted, the task is not failed", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "provider_error" });
+    const fallback = fallbackFake({ kind: "success", text: "from fallback" });
+    const r = await createModelGateway(primary, { fallback }).complete({ tenantId: OWNER.tenantId, taskId, system: "s", messages });
+    expect(r.text).toBe("from fallback");
+    expect(primary.calls).toHaveLength(1);
+    expect(fallback.calls).toHaveLength(1);
+    expect((await taskRow(taskId)).status).toBe("working");
+
+    const attempts = await attemptsFor(taskId);
+    expect(attempts.map((e) => e.payload.model)).toEqual(["fake-model-1", "fake-fallback-1"]);
+    expect(attempts[1].payload.failover_from_model).toBe("fake-model-1");
+    const usage = await usageFor(taskId);
+    expect(usage).toHaveLength(2);
+    expect(usage[0].payload).toMatchObject({ model: "fake-model-1", outcome: "provider_failure", failed_over_to_model: "fake-fallback-1" });
+    expect(usage[0].payload.task_state).toBeUndefined();
+    expect(usage[1].payload).toMatchObject({ model: "fake-fallback-1", outcome: "success", failover_from_model: "fake-model-1" });
+  });
+
+  it("primary timeout: the fallback answers and both attempts are accounted", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "delay", ms: 5_000 });
+    const fallback = fallbackFake({ kind: "success", text: "late rescue" });
+    const r = await createModelGateway(primary, { fallback, timeoutMs: 50 }).complete({ tenantId: OWNER.tenantId, taskId, system: "s", messages });
+    expect(r.text).toBe("late rescue");
+    const usage = await usageFor(taskId);
+    expect(usage.map((e) => [e.payload.model, e.payload.outcome])).toEqual([
+      ["fake-model-1", "timeout"],
+      ["fake-fallback-1", "success"],
+    ]);
+    expect((await taskRow(taskId)).status).toBe("working");
+  });
+
+  it("invalid_request does not fail over", async () => {
+    const primary = createFakeAdapter({ kind: "provider_error" });
+    const fallback = fallbackFake();
+    await expect(
+      createModelGateway(primary, { fallback }).complete({ tenantId: "not-a-uuid", routineContext: `fo-${run}`, system: "s", messages }),
+    ).rejects.toMatchObject({ kind: "invalid_request" });
+    expect(primary.calls).toHaveLength(0);
+    expect(fallback.calls).toHaveLength(0);
+  });
+
+  it("malformed output does not fail over", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "malformed" });
+    const fallback = fallbackFake();
+    await expect(
+      createModelGateway(primary, { fallback }).complete({
+        tenantId: OWNER.tenantId,
+        taskId,
+        system: "s",
+        messages,
+        responseSchema: z.object({ a: z.number() }),
+      }),
+    ).rejects.toMatchObject({ kind: "malformed_output" });
+    expect(fallback.calls).toHaveLength(0);
+    expect(await usageFor(taskId)).toHaveLength(1);
+  });
+
+  it("no fallback configured: behaviour is unchanged", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "provider_error" });
+    await expect(
+      createModelGateway(primary).complete({ tenantId: OWNER.tenantId, taskId, system: "s", messages }),
+    ).rejects.toMatchObject({ kind: "provider_failure" });
+    expect(primary.calls).toHaveLength(1);
+    expect((await taskRow(taskId)).status).toBe("failed");
+    expect((await usageFor(taskId))[0].payload.failed_over_to_model).toBeUndefined();
+  });
+
+  it("both fail: provider_failure surfaces, the task fails, both attempts are accounted", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "provider_error" });
+    const fallback = fallbackFake({ kind: "provider_error" });
+    await expect(
+      createModelGateway(primary, { fallback }).complete({ tenantId: OWNER.tenantId, taskId, system: "s", messages }),
+    ).rejects.toMatchObject({ kind: "provider_failure" });
+    expect((await taskRow(taskId)).status).toBe("failed");
+    const usage = await usageFor(taskId);
+    expect(usage).toHaveLength(2);
+    expect(usage[0].payload).toMatchObject({ outcome: "provider_failure", failed_over_to_model: "fake-fallback-1" });
+    expect(usage[1].payload).toMatchObject({ outcome: "provider_failure", task_state: "failed" });
+  });
+
+  it("a fallback equal to the primary makes no second call", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "provider_error" });
+    const same = createFakeAdapter({ kind: "success" });
+    await expect(
+      createModelGateway(primary, { fallback: same }).complete({ tenantId: OWNER.tenantId, taskId, system: "s", messages }),
+    ).rejects.toMatchObject({ kind: "provider_failure" });
+    expect(same.calls).toHaveLength(0);
+    expect(await usageFor(taskId)).toHaveLength(1);
+  });
+
+  it("fallbackAdapterFor reads BEDROCK_FALLBACK_MODEL_ID: unset, placeholder and same-as-primary mean none", () => {
+    const cfg = resolveModelConfig(null, ENV);
+    expect(fallbackAdapterFor(cfg, ENV)).toBeUndefined();
+    expect(fallbackAdapterFor(cfg, { ...ENV, BEDROCK_FALLBACK_MODEL_ID: "CHANGE_ME" })).toBeUndefined();
+    expect(fallbackAdapterFor(cfg, { ...ENV, BEDROCK_FALLBACK_MODEL_ID: ENV.BEDROCK_MODEL_ID })).toBeUndefined();
+    expect(fallbackAdapterFor(cfg, { ...ENV, BEDROCK_FALLBACK_MODEL_ID: "fb.model-v1:0" })).toMatchObject({ provider: "bedrock", model: "fb.model-v1:0" });
   });
 });
