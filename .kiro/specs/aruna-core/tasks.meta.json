@@ -851,6 +851,23 @@
         "chatSessionId": "sess_32ba20a4-f709-45dd-b43c-73e8ee22a6f8",
         "timestamp": 1796083508813
       }
+    ],
+    "13.1 Register the pack: entities and migrations for `treatments` and `bookings` (tenant-scoped with RLS), using the pack's Playbook schema fragment defined and registered in task 2.4. Denana's final configuration (treatment list, durations, prices, hours, templates) is an explicit dated dependency: the discovery results, **due by 22 Nov 2026**. Until they land, the minimum known business shape seeded in task 2.5 is used; loading the final configuration afterwards is a configuration change, not a code change. **Application-folder rule (v1.2, Eligibility Gate B1):** the Services application lives in its own top-level application folder `apps/denana-services/` — its domain code, pack screens/components (including the public intake page logic), tests, its Playbook file (moved from `/playbooks/denana.json`, seed loader updated to match), and a folder README in the same form as task 12.1.": [
+      {
+        "executionId": "f13c9984-da19-402e-bf83-4f2ced82dce8",
+        "chatSessionId": "sess_5dc2820c-1c3b-4dfd-9f5f-1b02d282cc86",
+        "timestamp": 1796167556595
+      },
+      {
+        "executionId": "dc372128-54f2-4994-abe3-eb497f360a87",
+        "chatSessionId": "sess_5dc2820c-1c3b-4dfd-9f5f-1b02d282cc86",
+        "timestamp": 1796167615659
+      },
+      {
+        "executionId": "7c4ef5e2-c83c-4a94-a2df-b00169987de1",
+        "chatSessionId": "sess_5dc2820c-1c3b-4dfd-9f5f-1b02d282cc86",
+        "timestamp": 1796171359734
+      }
     ]
   }
 }
