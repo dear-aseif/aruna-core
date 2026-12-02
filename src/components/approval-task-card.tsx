@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { BoardTask } from "@/server/board/service";
 import { Button } from "./button";
+import { FormTextArea } from "./form-field";
 import { useT } from "./i18n-provider";
 import { TaskCard } from "./task-card";
 
@@ -17,6 +18,8 @@ export function ApprovalTaskCard({ task, onResult }: { task: BoardTask; onResult
   const [refreshing, startRefresh] = useTransition();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
   const [draft, setDraft] = useState<Record<string, string>>({});
   const fields = task.draft?.fields ?? {};
   const disabled = busy || refreshing;
@@ -32,6 +35,7 @@ export function ApprovalTaskCard({ task, onResult }: { task: BoardTask; onResult
       const code = res.ok ? null : (((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "generic");
       onResult(task.id, code);
       setEditing(false);
+      setRejecting(false);
       startRefresh(() => router.refresh()); // also on failure: the task may have moved (expired, decided elsewhere)
     } catch {
       onResult(task.id, "generic");
@@ -84,11 +88,25 @@ export function ApprovalTaskCard({ task, onResult }: { task: BoardTask; onResult
               <Button variant="outline" disabled={disabled} onClick={() => setEditing(false)} className="min-h-tap flex-1">{t("board.cancel")}</Button>
             </div>
           </form>
+        ) : rejecting ? (
+          <form
+            className="flex flex-col gap-snug"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send("reject", { reason });
+            }}
+          >
+            <FormTextArea id={`reject-reason-${task.id}`} label={t("board.rejectReason")} name="reason" rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <div className="flex gap-snug">
+              <Button type="submit" disabled={disabled} className="min-h-tap flex-1">{t("board.rejectConfirm")}</Button>
+              <Button variant="outline" disabled={disabled} onClick={() => setRejecting(false)} className="min-h-tap flex-1">{t("board.cancel")}</Button>
+            </div>
+          </form>
         ) : (
           <div className="flex flex-col gap-snug">
             <div className="flex gap-snug">
               <Button disabled={disabled} onClick={() => send("approve", { revision: task.revision })} className="min-h-tap flex-1">{t("board.approve")}</Button>
-              <Button variant="outline" disabled={disabled} onClick={() => send("reject", {})} className="min-h-tap flex-1">{t("board.reject")}</Button>
+              <Button variant="outline" disabled={disabled} onClick={() => setRejecting(true)} className="min-h-tap flex-1">{t("board.reject")}</Button>
             </div>
             {Object.keys(fields).length > 0 ? (
               <Button variant="outline" size="sm" disabled={disabled} onClick={startEdit} className="min-h-tap">{t("board.edit")}</Button>

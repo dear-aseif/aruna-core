@@ -4,7 +4,7 @@ import { closeAllPools } from "../src/server/db";
 import { sweepStaleAttempts } from "../src/server/tasks";
 (async () => {
   const r = await sweepStaleAttempts();
-  console.log(`stale-attempt sweep: ${r.tenants} tenant(s), ${r.requeued} requeued, ${r.failed} failed, ${r.errors.length} error(s)`);
+  console.log(`stale-attempt sweep: ${r.tenants} tenant(s), ${r.requeued} requeued, ${r.waiting} waiting for owner input (left alone), ${r.failed} failed, ${r.errors.length} error(s)`);
   for (const e of r.errors) console.error(`  ${e.tenantId}${e.taskId ? `/${e.taskId}` : ""}: ${e.message}`);
   await closeAllPools();
   if (r.errors.length) process.exit(1);

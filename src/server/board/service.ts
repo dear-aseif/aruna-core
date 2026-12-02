@@ -10,6 +10,12 @@ import {
   ApprovalExpiredError,
   NotAwaitingApprovalError,
   TASK_STATUSES,
+  CloseNotPermittedError,
+  CloseReasonRequiredError,
+  IllegalTransitionError,
+  TaskHasDraftError,
+  closeTaskWithReason,
+  isCloseable,
   getTaskDetailForCaller,
   countTasksByStatusTx,
   listTasksTx,
@@ -66,6 +72,8 @@ export interface BoardTask {
   /** Pending Approval only: what approving would do, from the checked draft. */
   draft: { actionType: string | null; fields: Record<string, DraftValue> } | null;
   error: string | null;
+  /** The owner may close this task with a reason (Queued or Working, no draft yet). */
+  closable: boolean;
   /** Checker results, oldest first. */
   checks: CheckItem[];
   /** Owner approval and rejection decisions, oldest first. */
@@ -118,6 +126,7 @@ export function toBoardTask(row: TaskRow, timeZone: string, lang: Language, hist
     deadline: pending && row.approval_expires_at ? formatDeadline(new Date(row.approval_expires_at), timeZone, lang) : null,
     draft: pending ? { actionType: typeof payload.action_type === "string" ? payload.action_type : null, fields: scalarFields(payload.fields) } : null,
     error: row.error,
+    closable: isCloseable(row.status, row.payload),
     checks: history.checks,
     approvals: history.approvals,
   };
@@ -240,6 +249,16 @@ export async function rejectFromBoard(token: unknown, taskId: unknown, reason?: 
 }
 
 /**
+ * Owner "close with reason" (design §2.3 amendment): a Queued or Working task with no draft yet lands on
+ * Rejected, audited with the reason. The pipeline module owns the transition; this is the board's entry point.
+ */
+export async function closeFromBoard(token: unknown, taskId: unknown, reason: unknown): Promise<BoardDecision> {
+  const caller = await ownerCaller(token);
+  const id = taskIdOrNotFound(taskId);
+  const t = await withTenant(caller, (tx) => closeTaskWithReason(tx, id, reason));
+  return { taskId: t.id, decision: "rejected", executed: false, status: t.status };
+}
+/**
  * Change the draft fields of a Pending Approval task through `reviseDraft`. Only existing scalar
  * fields can change and the action type is kept; the revision increments, the approval is voided,
  * the task returns to In Review, and the Checker then runs on it in the same request: it ends in
@@ -298,7 +317,9 @@ export async function reviseFromBoard(
 /** Map a board operation failure to an HTTP status and a stable code (shared by the thin route handlers). */
 export function describeBoardError(e: unknown): { status: number; code: string } | null {
   if (e instanceof AuthenticationError) return { status: 401, code: "unauthenticated" };
-  if (e instanceof ShellForbiddenError || e instanceof ApprovalNotPermittedError) return { status: 403, code: "forbidden" };
+  if (e instanceof CloseReasonRequiredError) return { status: 400, code: "reason_required" };
+  if (e instanceof IllegalTransitionError || e instanceof TaskHasDraftError) return { status: 409, code: "not_closable" };
+  if (e instanceof ShellForbiddenError || e instanceof ApprovalNotPermittedError || e instanceof CloseNotPermittedError) return { status: 403, code: "forbidden" };
   if (e instanceof NoActivePlaybookError) return { status: 409, code: "no_active_playbook" };
   if (e instanceof NotFoundError) return { status: 404, code: "not_found" };
   if (e instanceof InvalidBoardInputError) return { status: 400, code: "invalid_input" };

@@ -6,6 +6,7 @@ import type { TaskStatus } from "@/server/tasks/state-machine";
 import { ApprovalTaskCard } from "./approval-task-card";
 import { BoardColumn } from "./board-column";
 import { ButtonLink } from "./button-link";
+import { CloseTaskCard } from "./close-task-card";
 import { useT } from "./i18n-provider";
 import { StatusFilterChips } from "./status-filter-chips";
 import { TaskCard } from "./task-card";
@@ -16,6 +17,8 @@ const ERROR_KEY: Record<string, StringKey> = {
   revision_changed: "board.err.revisionChanged",
   cannot_approve: "board.err.cannotApprove",
   slot_taken: "board.err.slotTaken",
+  reason_required: "board.err.reasonRequired",
+  not_closable: "board.err.notClosable",
 };
 
 /** Where the phone view starts: the status that needs the owner. */
@@ -50,6 +53,8 @@ export function TaskBoard({ model }: { model: BoardModel }) {
             {model.columns[s].map((task) =>
               task.status === "pending_approval" ? (
                 <ApprovalTaskCard key={task.id} task={task} onResult={(_, code) => setErrorCode(code)} />
+              ) : task.closable ? (
+                <CloseTaskCard key={task.id} task={task} onResult={(_, code) => setErrorCode(code)} />
               ) : (
                 <TaskCard key={task.id} task={task} />
               ),

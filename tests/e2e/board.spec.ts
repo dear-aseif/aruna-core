@@ -81,7 +81,9 @@ test("phone: approve changes the task through the approval gate exactly once", a
 test("phone: reject changes the task through the approval gate and runs nothing", async ({ page }) => {
   const { id } = await createFollowUpTask(A, `Reject ${run}`, "pending_approval");
   await signIn(page, A);
-  await column(page, "pending_approval").locator(`[data-task-id="${id}"]`).getByRole("button", { name: "Reject" }).click();
+  const card = column(page, "pending_approval").locator(`[data-task-id="${id}"]`);
+  await card.getByRole("button", { name: "Reject" }).click();
+  await card.getByRole("button", { name: "Confirm rejection" }).click(); // the reason is optional (task 14.4)
   await expect(column(page, "pending_approval").locator(`[data-task-id="${id}"]`)).toHaveCount(0);
   await chip(page, "rejected").click();
   await expect(column(page, "rejected").locator(`[data-task-id="${id}"]`)).toBeVisible();

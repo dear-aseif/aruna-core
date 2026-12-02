@@ -41,6 +41,8 @@ export const TRANSITIONS: Readonly<Record<TaskStatus, readonly TaskStatus[]>> = 
 export const TASK_AUDIT_TYPES = {
   transition: "task.transition",
   retry: "task.retry",
+  /** Owner "close with reason" (design §2.3 amendment, 14.4): queued/working without a draft -> rejected. */
+  closed: "task.closed",
 } as const;
 export function isLegalTransition(from: TaskStatus, to: TaskStatus): boolean {
   return TRANSITIONS[from].includes(to);
@@ -263,6 +265,7 @@ export async function recoverStaleAttempt(
   if (!row) throw new NotFoundError("tasks");
   if (row.status !== "working") throw new IllegalTransitionError(row.status, "queued");
   if (!row.stale) throw new AttemptNotStaleError(taskId);
+  if (await isAwaitingOwnerInput(tx, taskId)) throw new AttemptNotStaleError(taskId); // waiting for the owner, not crashed
   const prior = (
     await tx.query<{ n: string }>(
       "select count(*) as n from audit_log where task_id = $1 and type = $2 and payload->>'reason' = $3",
@@ -283,4 +286,69 @@ export async function recoverStaleAttempt(
     taskId,
   );
   return queued;
+}
+
+/**
+ * Design §2.3 amendment (founder ruling, 2 Dec 2026): the owner's "close with reason". A Queued or
+ * Working task that has NO draft yet (nothing for the approval machinery to decide) can be closed by
+ * the owner; it lands on Rejected. Like retry and stale recovery, the edge is deliberately NOT in
+ * TRANSITIONS; the general `transitionTask` refuses it. Owner only, a non-empty reason is required,
+ * and one `task.closed` audit entry (from, to, reason, owner as actor) commits with the change. Once a
+ * task has a draft (In Review / Pending Approval) approve and reject govern, and this refuses.
+ */
+export const CLOSE_REASON_MAX_LENGTH = 500;
+export class CloseNotPermittedError extends Error {
+  constructor(readonly actor: string) {
+    super("only the owner can close a task");
+    this.name = "CloseNotPermittedError";
+  }
+}
+export class CloseReasonRequiredError extends Error {
+  constructor() {
+    super("closing a task requires a reason");
+    this.name = "CloseReasonRequiredError";
+  }
+}
+/** The task already has a draft; approve or reject governs it. */
+export class TaskHasDraftError extends Error {
+  constructor(readonly taskId: string) {
+    super("the task already has a draft; approve or reject it instead");
+    this.name = "TaskHasDraftError";
+  }
+}
+/** A draft exists once an action type has been attached to the payload (the Checker and approval bind to it). */
+export function payloadHasDraft(payload: unknown): boolean {
+  return typeof payload === "object" && payload !== null && !Array.isArray(payload) && (payload as Record<string, unknown>).action_type != null;
+}
+/** Statuses and payload for which the owner may close a task with a reason. Shared with the board. */
+export function isCloseable(status: TaskStatus, payload: unknown): boolean {
+  return (status === "queued" || status === "working") && !payloadHasDraft(payload);
+}
+export async function closeTaskWithReason(tx: TenantTx, taskId: string, reason: unknown): Promise<TaskRow> {
+  if (tx.caller.actor !== "owner") throw new CloseNotPermittedError(tx.caller.actor);
+  const text = typeof reason === "string" ? reason.trim() : "";
+  if (!text) throw new CloseReasonRequiredError();
+  if (text.length > CLOSE_REASON_MAX_LENGTH) throw new Error(`the reason is longer than ${CLOSE_REASON_MAX_LENGTH} characters`);
+  const task = await lockTask(tx, taskId);
+  if (task.status !== "queued" && task.status !== "working") throw new IllegalTransitionError(task.status, "rejected");
+  if (payloadHasDraft(task.payload)) throw new TaskHasDraftError(taskId);
+  const updated = await writeStatus(tx, taskId, "rejected", null);
+  await tx.audit(TASK_AUDIT_TYPES.closed, { from: task.status, to: "rejected", reason: text }, taskId);
+  return updated;
+}
+
+/**
+ * True when the Working task's current attempt is waiting for owner input: the most recent attempt
+ * marker in its audit trail is `needs_owner_input` (left by the runtime when an executor asks the owner
+ * for what is missing), not a newer `attempt_started`. The stale-attempt sweep skips such a task: it is
+ * not crashed, it is waiting (founder ruling, 2 Dec 2026).
+ */
+export async function isAwaitingOwnerInput(tx: TenantTx, taskId: string): Promise<boolean> {
+  const last = await tx.maybeOne<{ action: string }>(
+    `select payload->>'action' as action from audit_log
+      where task_id = $1 and type = 'agent.action' and payload->>'action' in ('attempt_started', 'needs_owner_input')
+      order by created_at desc, id desc limit 1`,
+    [taskId],
+  );
+  return last?.action === "needs_owner_input";
 }

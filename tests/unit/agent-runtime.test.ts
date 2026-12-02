@@ -262,7 +262,7 @@ describe("stale-attempt recovery", () => {
     const staleA = await workingTask(A, 10);
     const freshA = await workingTask(A);
     const staleB = await workingTask(B, 10);
-    const r = await sweepStaleAttempts();
+    const r = await sweepStaleAttempts({ tenantIds: [A.id, B.id] }); // scoped: never walk tenants the test does not own
     expect(r.errors).toEqual([]);
     expect(r.requeued).toBeGreaterThanOrEqual(2);
     expect((await row(A, staleA)).status).toBe("queued");
