@@ -61,6 +61,24 @@ export interface ActionHandler {
    * transaction as the transition. Returns the number of cancelled actions (default 0).
    */
   cancel?: (tx: TenantTx, task: TaskRow) => Promise<number | void>;
+  /**
+   * Records an OWNER REJECTION of this action's task (task 13.4). Runs in the rejection transaction,
+   * under the task row lock, in the same transaction as the transition to Rejected and the decision's
+   * audit entry. Not called on expiry (expiry has no decision and no reason). Optional.
+   */
+  onReject?: (ctx: RejectContext) => Promise<void>;
+}
+
+export interface RejectContext {
+  tx: TenantTx;
+  task: TaskRow;
+  actionType: string;
+  /** The revision the owner rejected. */
+  revision: number;
+  /** The owner's reason, trimmed; undefined when none was given. */
+  reason?: string;
+  /** Stable id of the owner who rejected. */
+  decidedBy: string;
 }
 
 /** Registration broke a rule (bad shape, duplicate, refund target, ungated payment...). */
@@ -84,7 +102,16 @@ export class RefundNotExecutableError extends InvalidActionHandlerError {
  * `execute`, so the approval transaction rolls back: nothing was executed, nothing was decided).
  */
 export class ActionRefusedError extends Error {
-  constructor(message: string) {
+  /**
+   * @param code Optional stable code the board maps to a specific owner message (default: `cannot_approve`).
+   * @param recordBlocked When true, the approval service records the refusal as an `approval.decision`
+   *   entry with outcome "blocked" in its own short transaction (the refused one rolled back).
+   */
+  constructor(
+    message: string,
+    readonly code?: string,
+    readonly recordBlocked = false,
+  ) {
     super(message);
     this.name = "ActionRefusedError";
   }

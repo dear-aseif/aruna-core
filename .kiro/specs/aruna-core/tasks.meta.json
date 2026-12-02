@@ -922,6 +922,28 @@
         "chatSessionId": "sess_ef6b8e9b-1262-47bc-96f7-47977a10cdf5",
         "timestamp": 1796178868844
       }
+    ],
+    "13.4 Wire approval outcomes: approval records the booking confirmed; rejection records the rejection and its reason": [
+      {
+        "executionId": "39e4ab2c-8f2c-475d-8773-ae3a89fba74f",
+        "chatSessionId": "sess_8c8fa545-c818-4733-8ac0-aeca1ff142f9",
+        "timestamp": 1796181531065
+      },
+      {
+        "executionId": "9c8e4c1c-e221-4cfe-8587-daa8d881902d",
+        "chatSessionId": "sess_8c8fa545-c818-4733-8ac0-aeca1ff142f9",
+        "timestamp": 1796181560473
+      },
+      {
+        "executionId": "9c8e4c1c-e221-4cfe-8587-daa8d881902d",
+        "chatSessionId": "sess_8c8fa545-c818-4733-8ac0-aeca1ff142f9",
+        "timestamp": 1796184723595
+      },
+      {
+        "executionId": "bb225e9b-c8c4-419b-86c1-6a4030683372",
+        "chatSessionId": "sess_8c8fa545-c818-4733-8ac0-aeca1ff142f9",
+        "timestamp": 1796185701816
+      }
     ]
   }
 }

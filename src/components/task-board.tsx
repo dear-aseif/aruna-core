@@ -15,6 +15,7 @@ const ERROR_KEY: Record<string, StringKey> = {
   not_awaiting: "board.err.notAwaiting",
   revision_changed: "board.err.revisionChanged",
   cannot_approve: "board.err.cannotApprove",
+  slot_taken: "board.err.slotTaken",
 };
 
 /** Where the phone view starts: the status that needs the owner. */

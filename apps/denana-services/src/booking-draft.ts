@@ -276,7 +276,7 @@ export const bookingRules: readonly CheckRule[] = [
 ];
 /**
  * Register everything the confirmation draft needs, once (idempotent): the gated action type, the
- * Checker rules and the Booking executor. The approval handler joins in task 13.4.
+ * Checker rules and the Booking executor. The approval handler lives in apps/denana-services/src/booking-approval.ts.
  */
 export function registerBookingDraft(): void {
   if (!getActionType(BOOKING_ACTION_TYPE)) registerActionType({ type: BOOKING_ACTION_TYPE, gated: true });

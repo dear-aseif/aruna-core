@@ -4,7 +4,7 @@ import { AUDIT_TYPES, getTaskHistory, recordApprovalDecision } from "../audit";
 import { NotAwaitingApprovalError, registerExpiryActionCanceller, transitionTask, withApprovalAction, type TaskRow } from "../tasks";
 import { returnToReviewOnRevision } from "../tasks/state-machine";
 import { readPath } from "../checker/rules";
-import { getActionHandler, NoActionHandlerError, type ActionContext, type ActionHandler } from "./actions";
+import { ActionRefusedError, getActionHandler, NoActionHandlerError, type ActionContext, type ActionHandler } from "./actions";
 
 /**
  * Approval gate (task 6.3, design §2.5, amendments #7 and #8).
@@ -162,9 +162,11 @@ export async function approveTask(caller: Caller, taskId: string, expectedRevisi
       });
       if (replay) return replay;
     }
-    if (e instanceof PaymentRuleFailedError) {
-      // Gate ruling 7.1: the refusal rolled back with the execution transaction; record it in its
-      // own short transaction under the task's tenant (same pattern as the DAL cross-tenant refusal).
+    const blockedReason = e instanceof PaymentRuleFailedError ? e.reason : e instanceof ActionRefusedError && e.recordBlocked ? e.message : null;
+    if (blockedReason !== null) {
+      // Gate ruling 7.1 (and task 13.4 for handler refusals that opt in with `recordBlocked`): the refusal
+      // rolled back with the execution transaction; record it in its own short transaction under the task's
+      // tenant (same pattern as the DAL cross-tenant refusal). The task itself is left exactly as it was.
       await withTenant(caller, async (tx) => {
         const task = await tx.maybeOne<TaskRow>("select * from tasks where id = $1", [taskId]);
         await recordApprovalDecision(
@@ -173,7 +175,7 @@ export async function approveTask(caller: Caller, taskId: string, expectedRevisi
           {
             decision: "approve",
             outcome: "blocked",
-            reason: e.reason,
+            reason: blockedReason,
             revision: task?.payload_revision ?? expectedRevision,
             action_type: task ? (readPath(task.payload, "action_type") ?? null) : null,
             decided_by: tx.caller.actorId,
@@ -192,6 +194,9 @@ export async function rejectTask(caller: Caller, taskId: string, reason?: string
   return withApprovalAction(caller, taskId, async (tx, task) => {
     const handler = getActionHandler(readPath(task.payload, "action_type"));
     const cancelled = handler?.cancel ? ((await handler.cancel(tx, task)) ?? 0) : 0;
+    if (handler?.onReject) {
+      await handler.onReject({ tx, task, actionType: handler.type, revision: task.payload_revision, reason: reason?.trim() || undefined, decidedBy: tx.caller.actorId });
+    }
     const rejected = await transitionTask(tx, task.id, "rejected", { reason: "owner_rejected" });
     await recordApprovalDecision(tx, task.id, {
       decision: "reject",

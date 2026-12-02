@@ -2,6 +2,7 @@ import { listExportEntities, registerExportEntity } from "../exports/registry";
 import { retailExportEntities, retailPack } from "../../../apps/toko-seragam-retail/src/pack";
 import { servicesExportEntities, servicesPack } from "../../../apps/denana-services/src/pack";
 import { registerBookingSpecialist } from "../../../apps/denana-services/src/booking-agent";
+import { registerBookingApproval } from "../../../apps/denana-services/src/booking-approval";
 import { registerBookingDraft } from "../../../apps/denana-services/src/booking-draft";
 import { lowStockStep } from "../../../apps/toko-seragam-retail/src/stock-routine";
 import { registerRetailBriefingSection } from "../../../apps/toko-seragam-retail/src/briefing-section";
@@ -27,6 +28,9 @@ registerRetailFollowUp();
 registerBookingSpecialist();
 // The Booking confirmation draft: gated action type, Checker rules (incl. the overlap rule) and executor (task 13.3).
 registerBookingDraft();
+
+// The Booking approval outcomes: confirm / reject create the booking row inside the approval transaction (task 13.4).
+registerBookingApproval();
 // The Retail briefing section (task 12.6): current stock flags, for Retail tenants only.
 registerRetailBriefingSection();
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";
