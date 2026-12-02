@@ -9,6 +9,7 @@ import { loadInitialStock, parseInventory, type InventoryLoadResult } from "../.
 import { loadTreatments, type TreatmentsLoadResult } from "../../../apps/denana-services/src/treatments-loader";
 import type { ServicesCatalog } from "../../../apps/denana-services/src/pack";
 import type { RetailCatalog } from "../../../apps/toko-seragam-retail/src/pack";
+import { parseHistorySpec, seedHistory, type HistoryResult } from "./history";
 
 /**
  * Seed loader (task 2.5). Creates or converges the two proof tenants from the Playbook files named below (each in its application folder: Toko Seragam since task 12.1, Denana since task 13.1).
@@ -29,6 +30,8 @@ export interface SeedTenant {
   slug?: string;
   /** Retail only (task 12.2): separate inventory file with the initial stock, relative to the repository root. Applied through the stock service. */
   inventoryFile?: string;
+  /** Task 14.2: the pack's history templates (task and briefing history for past business days), relative to the repository root, in the application folder. */
+  historyFile?: string;
 }
 
 export const SEED_TENANTS: readonly SeedTenant[] = [
@@ -39,12 +42,14 @@ export const SEED_TENANTS: readonly SeedTenant[] = [
     ownerEmail: "owner@denana.example",
     pack: "services",
     slug: "denana",
+    historyFile: "apps/denana-services/history.json",
   },
   {
     key: "toko-seragam",
     tenantId: "5eed0000-0000-4000-8000-00000000a5e2",
     playbookFile: "apps/toko-seragam-retail/playbook.json",
     inventoryFile: "apps/toko-seragam-retail/inventory.json",
+    historyFile: "apps/toko-seragam-retail/history.json",
     ownerEmail: "owner@toko-seragam.example",
     pack: "retail",
   },
@@ -65,6 +70,8 @@ export interface SeedResult {
   inventory?: InventoryLoadResult;
   /** Services only (task 13.1): what the treatments loader inserted. Idempotent: a re-run inserts nothing. */
   treatments?: TreatmentsLoadResult;
+  /** Task 14.2: seed history (tasks and briefings for past business days). Present only when the run asked for history. Idempotent: a re-run on the same day inserts nothing. */
+  history?: HistoryResult;
   /** Plaintext, present only when a password was just set. Print once; never persist. */
   credential?: { email: string; password: string };
 }
@@ -95,7 +102,7 @@ function newPassword(): string {
   return randomBytes(18).toString("base64url");
 }
 
-export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean; root?: string } = {}): Promise<SeedResult> {
+export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean; root?: string; history?: boolean; now?: Date } = {}): Promise<SeedResult> {
   const doc = await readPlaybookFile(t.playbookFile, opts.root);
   const checked = validatePlaybook(doc);
   if (!checked.ok) {
@@ -167,6 +174,11 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
   // Step 3b (Services, task 13.1): load the Playbook treatments, insert-if-missing.
   const treatments =
     t.pack === "services" ? await withTenant(caller, (tx) => loadTreatments(tx, pb.catalog as ServicesCatalog), "service") : undefined;
+  // Step 5 (task 14.2, founder decision B): history for past business days, through the service paths. Opt-in
+  // (db:seed asks for it) so tests that only need the tenants do not write history.
+  const history = opts.history && t.historyFile
+    ? await seedHistory(t.tenantId, t.key, parseHistorySpec(await readPlaybookFile(t.historyFile!, opts.root)), { now: opts.now })
+    : undefined;
   return {
     key: t.key,
     tenantId: t.tenantId,
@@ -177,6 +189,7 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     catalog,
     inventory,
     treatments,
+    history,
     credential: password ? { email: t.ownerEmail, password } : undefined,
   };
 }

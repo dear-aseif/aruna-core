@@ -1,0 +1,45 @@
+{
+  "note": "Synthetic history for Denana Facial Studio (synthetic): templates the seed uses to write a small, believable task history for past business days (task 14.2). No real data.",
+  "agent": "booking",
+  "perDay": { "min": 1, "max": 3 },
+  "outcomes": {
+    "done": {
+      "weight": 6,
+      "items": [
+        { "title": "Prepare tomorrow's appointment list", "origin": "routine" },
+        { "title": "Draft aftercare tips for Facial Jerawat clients", "origin": "maestro" },
+        { "title": "Check the treatment price list against the Playbook", "origin": "direct" },
+        { "title": "Summarize this week's booking requests", "origin": "maestro" },
+        { "title": "Prepare the opening checklist", "origin": "routine" }
+      ]
+    },
+    "rejected": {
+      "weight": 2,
+      "items": [
+        {
+          "title": "Draft promo message: Facial Brightening discount",
+          "origin": "maestro",
+          "reasons": ["No discounts this month; keep the standard prices.", "Promotions wait until after the holiday."]
+        },
+        {
+          "title": "Draft message to reschedule a morning booking",
+          "origin": "direct",
+          "reasons": ["The client already rescheduled by phone."]
+        },
+        {
+          "title": "Draft announcement: new Totok Wajah package",
+          "origin": "maestro",
+          "reasons": ["The package is not decided yet."]
+        }
+      ]
+    },
+    "expired": {
+      "weight": 2,
+      "items": [
+        { "title": "Confirm next-day appointment reminders", "origin": "routine" },
+        { "title": "Draft thank-you message for last week's clients", "origin": "maestro" },
+        { "title": "Review the waiting list for cancelled slots", "origin": "direct" }
+      ]
+    }
+  }
+}

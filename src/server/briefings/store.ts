@@ -30,14 +30,22 @@ interface Row {
 const COLUMNS = "id, to_char(date, 'YYYY-MM-DD') as date, sections, created_at";
 const toStored = (r: Row): StoredBriefing => ({ id: r.id, date: r.date, sections: r.sections, createdAt: r.created_at });
 
-/** Store the briefing for `run.scheduleDate`, or return the one already stored for it. */
-export async function storeBriefing(tx: TenantTx, run: BriefingRun): Promise<{ briefing: StoredBriefing; created: boolean }> {
+/**
+ * Store the briefing for `run.scheduleDate`, or return the one already stored for it.
+ * `opts.createdAt` (task 14.2, seeded history only) sets the generation time of a PAST date's briefing;
+ * the live routine never passes it, so its rows keep database time.
+ */
+export async function storeBriefing(
+  tx: TenantTx,
+  run: BriefingRun,
+  opts: { createdAt?: Date } = {},
+): Promise<{ briefing: StoredBriefing; created: boolean }> {
   const sections = run.sections.map((s) => ({ id: s.id, facts: s.facts }));
   const inserted = await tx.query<Row>(
-    `insert into briefings (tenant_id, date, sections) values ($1, $2::date, $3::jsonb)
+    `insert into briefings (tenant_id, date, sections, created_at) values ($1, $2::date, $3::jsonb, coalesce($4::timestamptz, now()))
        on conflict (tenant_id, date) do nothing
        returning ${COLUMNS}`,
-    [tx.tenantId, run.scheduleDate, JSON.stringify(sections)],
+    [tx.tenantId, run.scheduleDate, JSON.stringify(sections), opts.createdAt ?? null],
   );
   if (inserted[0]) {
     await tx.audit(BRIEFING_AUDIT_TYPES.stored, { briefing_id: inserted[0].id, schedule_date: run.scheduleDate, sections: sections.map((s) => s.id) });
