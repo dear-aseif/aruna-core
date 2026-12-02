@@ -41,7 +41,7 @@ describe("buildNav", () => {
     const r = buildNav("retail");
     expect(core(s)).toEqual(["board", "chat", "briefings", "settings"]);
     expect(core(r)).toEqual(core(s));
-    expect(s.map((n) => n.label)).toEqual(["Board", "Chat", "Briefings", "Catalog", "Bookings", "Settings"]);
+    expect(s.map((n) => n.label)).toEqual(["Board", "Chat", "Briefings", "Bookings", "Settings"]);
     expect(r.map((n) => n.label)).toEqual(["Board", "Chat", "Briefings", "Catalog", "Stock", "Settings"]);
   });
   it("adds no pack screens for an unknown pack and resolves only the active pack's screens", () => {

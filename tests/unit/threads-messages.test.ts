@@ -57,10 +57,10 @@ const threadId = (f: Fx, agent: string) =>
 describe("thread uniqueness", () => {
   it("creates one Maestro thread plus one per active specialist, and nothing for other packs", async () => {
     const created = await withTenant(caller(S), (tx) => ensureThreadsTx(tx));
-    expect(created.map((t) => t.agent)).toEqual(["maestro", "test_scribe"]);
+    expect(created.map((t) => t.agent)).toEqual(["maestro", "booking", "test_scribe"]);
     await withTenant(caller(R), (tx) => ensureThreadsTx(tx));
     await withTenant(caller(N), (tx) => ensureThreadsTx(tx));
-    expect(await agents(S)).toEqual(["maestro", "test_scribe"]);
+    expect(await agents(S)).toEqual(["maestro", "booking", "test_scribe"]);
     // The real Stock specialist is registered by the Retail pack (task 12.4), next to the two test-only retail specialists.
     expect(await agents(R)).toEqual(["maestro", "stock", "test_counter", "test_counter_two"]);
     expect(await agents(N)).toEqual(["maestro"]);
@@ -68,11 +68,11 @@ describe("thread uniqueness", () => {
 
   it("is idempotent and audits only real creations", async () => {
     expect(await withTenant(caller(S), (tx) => ensureThreadsTx(tx))).toEqual([]);
-    expect(await agents(S)).toEqual(["maestro", "test_scribe"]);
+    expect(await agents(S)).toEqual(["maestro", "booking", "test_scribe"]);
     const n = await withTenant(caller(S), async (tx) =>
       Number((await tx.query<{ n: string }>("select count(*)::text n from audit_log where type = 'thread.created'"))[0].n),
     );
-    expect(n).toBe(2);
+    expect(n).toBe(3); // maestro, booking (task 13.1), test_scribe
   });
 
   it("stays unique under concurrent creation", async () => {

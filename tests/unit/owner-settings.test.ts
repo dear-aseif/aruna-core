@@ -30,7 +30,7 @@ const system = (t: { id: string }): Caller => ({ tenantId: t.id, actor: "system"
 const reader = (t: { id: string }): Caller => ({ tenantId: t.id, actor: "owner", actorId: `set-reader-${run}` });
 let operatorToken = "";
 beforeAll(async () => {
-  const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
   for (const t of [A, B]) {
     trackTenant(t.id);
     await withTenantSession(t.id, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [t.id, `Settings ${t.n} ${run}`])), "service");

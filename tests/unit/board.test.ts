@@ -50,7 +50,7 @@ const deps = (fake: ReturnType<typeof createFakeAdapter>) => ({ gateway: createM
 const SYSTEM = (c: Caller): Caller => ({ ...c, actor: "system", actorId: `board-system-${run}` });
 
 beforeAll(async () => {
-  const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
   for (const t of tenants) {
     trackTenant(t.caller.tenantId);
     await withTenantSession(

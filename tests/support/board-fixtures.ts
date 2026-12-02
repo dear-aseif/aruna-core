@@ -31,7 +31,7 @@ export async function createBoardTenant(label: string, run: string, pack: "servi
   const email = `board-${label}-${run}@e2e.example`;
   const password = `pw-${randomBytes(12).toString("base64url")}`;
   const system: Caller = { tenantId, actor: "system", actorId: `e2e-board-${run}` };
-  const doc = JSON.parse(readFileSync(pack === "retail" ? "apps/toko-seragam-retail/playbook.json" : "playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync(pack === "retail" ? "apps/toko-seragam-retail/playbook.json" : "apps/denana-services/playbook.json", "utf8"));
   await withTenant(
     system,
     async (tx) => {

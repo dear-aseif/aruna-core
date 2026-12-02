@@ -38,7 +38,7 @@ const operator = (id: string): Caller => ({ tenantId: id, actor: "operator", act
 async function provision(id: string, name: string) {
   trackTenant(id);
   await withTenantSession(id, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [id, `Fid ${name} ${run}`])), "service");
-  const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
   doc.business.timezone = TZ;
   doc.schedule = { briefingTime: "06:00" };
   expect((await activatePlaybook(operator(id), doc)).ok).toBe(true);

@@ -33,7 +33,7 @@ test("phone: chat shows the Maestro thread; a status question is answered from l
   await signIn(page, A);
   await page.getByRole("link", { name: "Ask in chat" }).click();
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByTestId("thread-tabs").getByRole("link")).toHaveCount(1);
+  await expect(page.getByTestId("thread-tabs").getByRole("link")).toHaveCount(2); // Maestro + the Services Booking specialist (task 13.1)
   await expect(page.getByTestId("thread-tabs").getByRole("link", { name: "Aruna" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByTestId("chat-empty")).toBeVisible();
   await page.getByLabel("Write a message").fill("What is waiting for my approval?");

@@ -8,7 +8,7 @@ import { activatePlaybook } from "../../src/server/playbook";
 import { deferTenantCleanup } from "../support/ledger";
 
 // Render proof for task 9.1: Pixel 7 screenshots of the shell, EN and ID, for one synthetic tenant
-// built from the seed Playbook (playbooks/denana.json). Opt-in so normal runs leave the repo clean:
+// built from the seed Playbook (apps/denana-services/playbook.json). Opt-in so normal runs leave the repo clean:
 //   npm run proof:render
 try {
   process.loadEnvFile(".env.local");
@@ -24,7 +24,7 @@ const OUT = "docs/render-proof/9.1";
 
 test.beforeAll(async () => {
   const caller = { tenantId, actor: "system" as const, actorId: "e2e-render-proof" };
-  const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
   await withTenant(
     caller,
     async (tx) => {

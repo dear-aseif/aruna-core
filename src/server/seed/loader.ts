@@ -6,10 +6,12 @@ import { hashPassword } from "../auth/password";
 import { activatePlaybook, validatePlaybook } from "../playbook";
 import { loadRetailCatalog, type CatalogLoadResult } from "../../../apps/toko-seragam-retail/src/catalog-loader";
 import { loadInitialStock, parseInventory, type InventoryLoadResult } from "../../../apps/toko-seragam-retail/src/inventory-loader";
+import { loadTreatments, type TreatmentsLoadResult } from "../../../apps/denana-services/src/treatments-loader";
+import type { ServicesCatalog } from "../../../apps/denana-services/src/pack";
 import type { RetailCatalog } from "../../../apps/toko-seragam-retail/src/pack";
 
 /**
- * Seed loader (task 2.5). Creates or converges the two proof tenants from the Playbook files named below (Denana: /playbooks, Toko Seragam: its application folder since task 12.1).
+ * Seed loader (task 2.5). Creates or converges the two proof tenants from the Playbook files named below (each in its application folder: Toko Seragam since task 12.1, Denana since task 13.1).
  * Tenant ids are deterministic constants, so a re-run updates the same two tenants in place
  * and touches no other tenant. Synthetic data only (C4); credentials are never stored in a file.
  */
@@ -31,7 +33,7 @@ export const SEED_TENANTS: readonly SeedTenant[] = [
   {
     key: "denana",
     tenantId: "5eed0000-0000-4000-8000-00000000d3a1",
-    playbookFile: "playbooks/denana.json",
+    playbookFile: "apps/denana-services/playbook.json",
     ownerEmail: "owner@denana.example",
     pack: "services",
   },
@@ -58,6 +60,8 @@ export interface SeedResult {
   catalog?: CatalogLoadResult;
   /** Retail only (task 12.2): initial stock applied through the stock service. A re-run applies nothing and keeps owner edits. */
   inventory?: InventoryLoadResult;
+  /** Services only (task 13.1): what the treatments loader inserted. Idempotent: a re-run inserts nothing. */
+  treatments?: TreatmentsLoadResult;
   /** Plaintext, present only when a password was just set. Print once; never persist. */
   credential?: { email: string; password: string };
 }
@@ -155,6 +159,9 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     t.pack === "retail" && t.inventoryFile
       ? await withTenant(caller, async (tx) => loadInitialStock(tx, parseInventory(await readPlaybookFile(t.inventoryFile!, opts.root))), "service")
       : undefined;
+  // Step 3b (Services, task 13.1): load the Playbook treatments, insert-if-missing.
+  const treatments =
+    t.pack === "services" ? await withTenant(caller, (tx) => loadTreatments(tx, pb.catalog as ServicesCatalog), "service") : undefined;
   return {
     key: t.key,
     tenantId: t.tenantId,
@@ -164,6 +171,7 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     version,
     catalog,
     inventory,
+    treatments,
     credential: password ? { email: t.ownerEmail, password } : undefined,
   };
 }

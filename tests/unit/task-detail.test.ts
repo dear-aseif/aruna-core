@@ -36,7 +36,7 @@ const [A, B] = tenants;
 type Tenant = (typeof tenants)[number];
 beforeAll(async () => {
   for (const t of tenants) {
-    const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+    const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
     doc.business.timezone = t.tz;
     trackTenant(t.caller.tenantId);
     await withTenantSession(

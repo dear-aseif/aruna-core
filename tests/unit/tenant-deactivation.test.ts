@@ -46,7 +46,7 @@ async function mkTenant(n: string): Promise<T> {
   trackTenant(id);
   await withTenantSession(id, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [id, `Deact ${n} ${run}`])), "service");
   await withTenant(sys(id), async (tx) => tx.insert("profiles", { email, password_hash: await hashPassword(password), role: "owner" }), "service");
-  expect((await activatePlaybook(sys(id), JSON.parse(readFileSync("playbooks/denana.json", "utf8")))).ok).toBe(true);
+  expect((await activatePlaybook(sys(id), JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8")))).ok).toBe(true);
   const s = (await signInWithPassword(email, password))!;
   const owner: Caller = { tenantId: id, actor: "owner", actorId: s.context.userId };
   const pendingTaskId = await withTenant(sys(id), async (tx) => {

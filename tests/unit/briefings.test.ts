@@ -41,7 +41,7 @@ async function provision(c: Caller, name: string) {
     },
     "service",
   );
-  const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
   doc.business.name = `${name} ${run} (synthetic)`;
   doc.business.timezone = "Asia/Jakarta";
   doc.schedule = { briefingTime: "06:00" };

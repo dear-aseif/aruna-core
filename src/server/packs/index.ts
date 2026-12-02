@@ -1,11 +1,12 @@
 import { listExportEntities, registerExportEntity } from "../exports/registry";
 import { retailExportEntities, retailPack } from "../../../apps/toko-seragam-retail/src/pack";
+import { servicesExportEntities, servicesPack } from "../../../apps/denana-services/src/pack";
+import { registerBookingSpecialist } from "../../../apps/denana-services/src/booking-agent";
 import { lowStockStep } from "../../../apps/toko-seragam-retail/src/stock-routine";
 import { registerRetailBriefingSection } from "../../../apps/toko-seragam-retail/src/briefing-section";
 import { registerRetailFollowUp } from "../../../apps/toko-seragam-retail/src/followup";
 import { registerRoutineStep, stepsForPack } from "../routines/registry";
 import { getPack, registerPack } from "./registry";
-import { servicesPack } from "./services/fragment";
 
 // The single composition point where the built-in packs register. Idempotent.
 for (const def of [retailPack, servicesPack]) {
@@ -13,7 +14,7 @@ for (const def of [retailPack, servicesPack]) {
 }
 // A pack's tables join the owner data export (design §2.9, task 10.3). The export covers every
 // registered entity whichever pack is active, so this registers once at load.
-for (const e of retailExportEntities) {
+for (const e of [...retailExportEntities, ...servicesExportEntities]) {
   if (!listExportEntities().some((x) => x.name === e.name)) registerExportEntity(e);
 }
 // A pack's routine steps run inside the shared routine (task 10.1 engine, task 12.3).
@@ -21,6 +22,8 @@ if (!stepsForPack(lowStockStep.pack).some((s) => s.id === lowStockStep.id)) regi
 
 // The Retail supplier follow-up flow (task 12.4): Checker rules, approval handler, Stock specialist and executor.
 registerRetailFollowUp();
+// The Services Booking specialist identity (task 13.1); its executor, flows and briefing section join in 13.2-13.5.
+registerBookingSpecialist();
 // The Retail briefing section (task 12.6): current stock flags, for Retail tenants only.
 registerRetailBriefingSection();
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";

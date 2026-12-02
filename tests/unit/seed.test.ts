@@ -1,10 +1,9 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { validatePlaybook } from "@/server/playbook";
 import { SEED_TENANTS, canonicalJson } from "@/server/seed/loader";
 
-const dir = path.join(process.cwd(), "playbooks");
 const RETAIL = "apps/toko-seragam-retail/playbook.json";
 const load = (f: string) => JSON.parse(readFileSync(path.join(process.cwd(), f), "utf8"));
 
@@ -15,13 +14,13 @@ describe("seed Playbook files", () => {
     if (r.ok) expect(r.playbook.pack).toBe(t.pack);
   });
 
-  it("only the two Playbook files exist (Denana in /playbooks, Toko Seragam in its application folder)", () => {
-    expect(readdirSync(dir).sort()).toEqual(["denana.json"]);
-    expect(SEED_TENANTS.map((t) => t.playbookFile).sort()).toEqual([RETAIL, "playbooks/denana.json"]);
+  it("exactly one Playbook file per application, each in its application folder (no /playbooks folder)", () => {
+    expect(existsSync(path.join(process.cwd(), "playbooks"))).toBe(false);
+    expect(SEED_TENANTS.map((t) => t.playbookFile).sort()).toEqual(["apps/denana-services/playbook.json", RETAIL]);
   });
 
   it("Denana is women-only facial treatments; Toko Seragam is a uniform shop with a low-stock threshold", () => {
-    const d = validatePlaybook(load("playbooks/denana.json"));
+    const d = validatePlaybook(load("apps/denana-services/playbook.json"));
     const s = validatePlaybook(load(RETAIL));
     expect(d.ok && s.ok).toBe(true);
     if (d.ok && s.ok) {

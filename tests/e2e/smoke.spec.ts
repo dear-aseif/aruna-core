@@ -39,7 +39,7 @@ const fixtures = [
     email: `shell-services-${run}@e2e.example`,
     business: "Studio Contoh Facial",
     assistant: "Sari",
-    packLabels: ["Catalog", "Bookings"],
+    packLabels: ["Bookings"],
     doc: {
       business: { name: "Studio Contoh Facial", type: "facial studio", timezone: "Asia/Makassar" },
       assistantName: "Sari",
@@ -161,10 +161,10 @@ test.describe("shell language", () => {
   test("switching to ID re-renders the shell, survives reload, and does not affect the other tenant", async ({ page, browser }) => {
     await signIn(page, A.email);
     const nav = page.getByTestId("bottom-nav");
-    await expect(nav.getByRole("link")).toHaveText(["Board", "Chat", "Briefings", "Catalog", "Bookings", "Settings"]);
+    await expect(nav.getByRole("link")).toHaveText(["Board", "Chat", "Briefings", "Bookings", "Settings"]);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page.locator("header").getByTestId("language-toggle").getByRole("button", { name: "ID" }).click();
-    await expect(nav.getByRole("link")).toHaveText(["Papan", "Obrolan", "Ringkasan", "Katalog", "Reservasi", "Pengaturan"]);
+    await expect(nav.getByRole("link")).toHaveText(["Papan", "Obrolan", "Ringkasan", "Reservasi", "Pengaturan"]);
     await expect(page.getByRole("heading", { level: 1, name: "Papan" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "id");
     await page.reload();

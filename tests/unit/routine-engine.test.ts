@@ -53,10 +53,10 @@ async function provision(c: Caller, file: string, name: string, timezone: string
 const FAIL_SECTION = `test.fail.${run}`;
 const SERVICES_SECTION = `test.services.${run}`;
 beforeAll(async () => {
-  await provision(A, "playbooks/denana.json", "Alpha", "Asia/Makassar", "07:30");
-  await provision(B, "playbooks/denana.json", "Bravo", "Asia/Jakarta", "06:00");
-  await provision(D, "playbooks/denana.json", `FAILING Delta`, "Asia/Jakarta", "06:00");
-  await provision(C, "playbooks/denana.json", "Charlie", "Asia/Jakarta", "06:00");
+  await provision(A, "apps/denana-services/playbook.json", "Alpha", "Asia/Makassar", "07:30");
+  await provision(B, "apps/denana-services/playbook.json", "Bravo", "Asia/Jakarta", "06:00");
+  await provision(D, "apps/denana-services/playbook.json", `FAILING Delta`, "Asia/Jakarta", "06:00");
+  await provision(C, "apps/denana-services/playbook.json", "Charlie", "Asia/Jakarta", "06:00");
   await provision(E, "apps/toko-seragam-retail/playbook.json", "Echo", "Asia/Jakarta", "06:00");
   registerBriefingSection({
     id: FAIL_SECTION,

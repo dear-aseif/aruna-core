@@ -59,7 +59,7 @@ beforeAll(async () => {
   trackTenant(SVC);
   await withTenantSession(SVC, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [SVC, `Routine svc ${run}`])), "service");
   await withTenant(routine(SVC), async (tx) => tx.insert("profiles", { email: `routine-svc-${run}@unit.example`, password_hash: await hashPassword(`pw-${randomBytes(12).toString("base64url")}`), role: "owner" }), "service");
-  expect((await activatePlaybook(routine(SVC), JSON.parse(readFileSync("playbooks/denana.json", "utf8")))).ok).toBe(true);
+  expect((await activatePlaybook(routine(SVC), JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8")))).ok).toBe(true);
 }, 180_000);
 afterAll(async () => {
   await closeAllPools();

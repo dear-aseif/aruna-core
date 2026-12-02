@@ -48,7 +48,7 @@ beforeAll(async () => {
   trackTenant(SVC);
   await withTenantSession(SVC, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [SVC, `SB svc ${run}`])), "service");
   await withTenant(sys(SVC), async (tx) => tx.insert("profiles", { email: `sb-svc-${run}@unit.example`, password_hash: await hashPassword(`pw-${randomBytes(12).toString("base64url")}`), role: "owner" }), "service");
-  expect((await activatePlaybook(sys(SVC), JSON.parse(readFileSync("playbooks/denana.json", "utf8")))).ok).toBe(true);
+  expect((await activatePlaybook(sys(SVC), JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8")))).ok).toBe(true);
   installBriefingArchive();
 }, 180_000);
 afterAll(async () => {

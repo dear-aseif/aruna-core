@@ -69,7 +69,7 @@ beforeAll(async () => {
   trackTenant(tenantId);
   await withTenantSession(tenantId, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [tenantId, `Stock svc ${run}`])), "service");
   await withTenant(system, async (tx) => tx.insert("profiles", { email, password_hash: await hashPassword(password), role: "owner" }), "service");
-  expect((await activatePlaybook(system, JSON.parse(readFileSync("playbooks/denana.json", "utf8")))).ok).toBe(true);
+  expect((await activatePlaybook(system, JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8")))).ok).toBe(true);
   services = { tenantId, token: (await signInWithPassword(email, password))!.sessionToken };
 }, 180_000);
 afterAll(async () => {

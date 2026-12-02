@@ -33,7 +33,7 @@ type Doc = Record<string, any>;
 type Path = (string | number)[];
 const load = (f: string): Doc => JSON.parse(readFileSync(path.join(process.cwd(), f), "utf8"));
 const retail = () => load("apps/toko-seragam-retail/playbook.json");
-const services = () => load("playbooks/denana.json");
+const services = () => load("apps/denana-services/playbook.json");
 
 const fmt = (p: Path) => p.reduce<string>((s, k) => (typeof k === "number" ? `${s}[${k}]` : s ? `${s}.${k}` : k), "");
 
@@ -184,7 +184,7 @@ describe("activation and runtime reads (database, runtime role on synthetic tena
     withTenant(c, (tx) => tx.query<{ payload: { missing: string[]; invalid: unknown[] } }>("select payload from audit_log where type = $1 order by created_at, id", [PLAYBOOK_REFUSED]));
 
   it("activating a complete seeded Playbook succeeds for each pack", async () => {
-    for (const [file, pack] of [["apps/toko-seragam-retail/playbook.json", "retail"], ["playbooks/denana.json", "services"]] as const) {
+    for (const [file, pack] of [["apps/toko-seragam-retail/playbook.json", "retail"], ["apps/denana-services/playbook.json", "services"]] as const) {
       const c = mk();
       await provision(c, `ok-${pack}`);
       expect(await activatePlaybook(c, load(file))).toMatchObject({ ok: true, version: 1, pack });

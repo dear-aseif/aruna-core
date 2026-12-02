@@ -72,7 +72,7 @@ let operatorToken = "";
 const taskCount = (t: { id: string }) => withTenant(asOwner(t), async (tx) => Number((await tx.maybeOne<{ n: string }>("select count(*) n from tasks"))!.n));
 const auditTypes = (t: { id: string }, type: string) => withTenant(asOwner(t), (tx) => tx.query<{ task_id: string | null }>("select task_id from audit_log where type = $1", [type]));
 beforeAll(async () => {
-  const doc = JSON.parse(readFileSync("playbooks/denana.json", "utf8"));
+  const doc = JSON.parse(readFileSync("apps/denana-services/playbook.json", "utf8"));
   for (const t of [A, B]) {
     trackTenant(t.id);
     await withTenantSession(t.id, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [t.id, `Chat ${t.n} ${run}`])), "service");
@@ -90,7 +90,7 @@ afterAll(async () => {
 describe("sendChatMessage", () => {
   it("loads one Maestro thread named with the live assistant name; nothing is stored in the thread", async () => {
     const chat = await loadChat(A.token);
-    expect(chat.threads.map((t) => t.agent)).toEqual(["maestro"]);
+    expect(chat.threads.map((t) => t.agent)).toEqual(["maestro", "booking"]); // the Services pack's Booking specialist (task 13.1)
     expect(chat.threads[0].displayName).toBe("Aruna");
     expect(chat.assistantName).toBe("Aruna");
     expect(chat.selectedThreadId).toBe(chat.threads[0].id);

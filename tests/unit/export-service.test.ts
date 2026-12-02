@@ -31,7 +31,7 @@ let operatorToken = "";
 const markerB = `B-ONLY-${run}`;
 const SECTION_COUNT_TABLES = ["tasks", "threads", "messages", "briefings", "audit_log", "playbooks", "settings"] as const;
 
-const PLAYBOOK_FILES: Record<string, string> = { denana: "playbooks/denana.json", "toko-seragam": "apps/toko-seragam-retail/playbook.json" };
+const PLAYBOOK_FILES: Record<string, string> = { denana: "apps/denana-services/playbook.json", "toko-seragam": "apps/toko-seragam-retail/playbook.json" };
 async function seedTenant(t: ReturnType<typeof mk>, docs: string[], marker: string) {
   trackTenant(t.id);
   await withTenantSession(t.id, async (c) => void (await c.query("insert into tenants (id, name, type, status) values ($1, $2, 'test', 'active')", [t.id, `Export ${t.n} ${run}`])), "service");
@@ -81,6 +81,7 @@ describe("export contents (design §2.9)", () => {
         "audit_log", "briefings", "business_profile", "catalog", "messages", "playbooks", "settings", "tasks", "threads",
         "goods_receipts", "po_lines", "products", "purchase_orders", "suppliers", "variants", // Retail Pack entities (task 12.1)
         "sendable_followups", // Retail follow-ups marked sendable (task 12.4)
+        "treatments", "bookings", // Services Pack entities (task 13.1)
       ].sort(),
     );
     expect(summary.manifest).toMatchObject({
