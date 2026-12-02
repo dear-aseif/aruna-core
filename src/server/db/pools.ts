@@ -85,6 +85,27 @@ export async function withLocalSetting<T>(
   }
 }
 
+/** What the slug lookup returns (task 13.2): enough for the server to decide; the page shows only the business name. */
+export interface IntakeTenantRow {
+  tenantId: string;
+  businessName: string;
+  activePack: string | null;
+  status: string;
+}
+/**
+ * The public intake's slug lookup (design §2.1 / amendment #19): security-definer function
+ * `aruna_intake_lookup`, executable by the app role, returning at most one row for one exact slug
+ * (tenant id, business name, active pack, status) and nothing else. Runs on the app role with no
+ * tenant bound.
+ */
+export async function lookupIntakeTenant(slug: string): Promise<IntakeTenantRow | null> {
+  const r = await getPool("app").query<{ tenant_id: string; business_name: string; active_pack: string | null; status: string }>(
+    "select * from aruna_intake_lookup($1)",
+    [slug],
+  );
+  const row = r.rows[0];
+  return row ? { tenantId: row.tenant_id, businessName: row.business_name, activePack: row.active_pack, status: row.status } : null;
+}
 /**
  * The ids of active tenants, and nothing else: the one cross-tenant read (security-definer
  * function aruna_list_tenant_ids(), executable by the service role only). Used by system

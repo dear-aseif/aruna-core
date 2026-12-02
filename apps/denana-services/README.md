@@ -46,6 +46,18 @@ Denana, a synthetic tenant seeded from `apps/denana-services/playbook.json`
 - Booking lifecycle: a `bookings` row is created only inside the approval transaction
   (task 13.4): approve gives `confirmed`, reject gives `rejected` with its reason.
   No row exists while a request is pending.
+## Public intake and "simulate request" (task 13.2)
+- `src/booking-request.ts`: the one creation path for the booking-request task. The public intake and the
+  workspace "simulate request" action both call `createBookingRequest`, so they create the identical task
+  (type, pack, payload, initial status Queued, agent Booking). Origin and actor differ by design
+  (intake: origin `intake`, actor `intake:<slug>`; simulate: origin `direct`, actor the owner).
+- `src/intake.ts`, `src/intake-http.ts`: the public intake page at `/intake/<slug>` (Denana: `denana`).
+  Unauthenticated, creates only that task, reads only the business name and treatment list, whitelists four
+  fields, refuses non-active tenants itself, and is size- and rate-limited per slug. Slug lookup is the
+  security-definer function in migration 0014.
+- `src/owner.ts`, `src/components/`: the Bookings screen and the simulate form.
+- The Booking agent's confirmation draft is task 13.3; until then the first attempt is recorded and the task ends Failed (no executor).
+
 ## Status
 Task 13.1 (pack registration, entities, migration, treatments loader, Booking
 identity, application folder) is done in code. The intake page and "simulate

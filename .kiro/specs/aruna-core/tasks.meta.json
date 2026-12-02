@@ -868,6 +868,18 @@
         "chatSessionId": "sess_5dc2820c-1c3b-4dfd-9f5f-1b02d282cc86",
         "timestamp": 1796171359734
       }
+    ],
+    "13.2 Build the public intake page (per-tenant slug, unauthenticated, may only create a booking-request task) and the workspace \"simulate request\" action — both create the identical task": [
+      {
+        "executionId": "59102734-139f-443f-97eb-5b70b08dc91f",
+        "chatSessionId": "sess_5107f090-4c85-46ef-a1da-b3d589190bee",
+        "timestamp": 1796171913161
+      },
+      {
+        "executionId": "16152792-3dcd-46aa-b0b4-d1eff05167b4",
+        "chatSessionId": "sess_5107f090-4c85-46ef-a1da-b3d589190bee",
+        "timestamp": 1796171943017
+      }
     ]
   }
 }

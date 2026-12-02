@@ -25,6 +25,8 @@ export interface SeedTenant {
   ownerEmail: string;
   /** Pack the Playbook must activate. */
   pack: "services" | "retail";
+  /** Public intake slug (task 13.2, founder decision D): a tenant column; only tenants with a public page have one. Denana: "denana". */
+  slug?: string;
   /** Retail only (task 12.2): separate inventory file with the initial stock, relative to the repository root. Applied through the stock service. */
   inventoryFile?: string;
 }
@@ -36,6 +38,7 @@ export const SEED_TENANTS: readonly SeedTenant[] = [
     playbookFile: "apps/denana-services/playbook.json",
     ownerEmail: "owner@denana.example",
     pack: "services",
+    slug: "denana",
   },
   {
     key: "toko-seragam",
@@ -109,9 +112,11 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     caller,
     async (tx) => {
       const inserted = await tx.query(
-        "insert into tenants (id, name, type, timezone) values ($1, $2, $3, $4) on conflict (id) do nothing returning id",
-        [t.tenantId, pb.business.name, pb.business.type, pb.business.timezone],
+        "insert into tenants (id, name, type, timezone, slug) values ($1, $2, $3, $4, $5) on conflict (id) do nothing returning id",
+        [t.tenantId, pb.business.name, pb.business.type, pb.business.timezone, t.slug ?? null],
       );
+      // An existing tenant that has no slug yet gets one; an existing slug is never overwritten.
+      if (t.slug) await tx.query("update tenants set slug = $2 where id = $1 and slug is null", [t.tenantId, t.slug]);
       const existing = await tx.maybeOne<{ user_id: string }>("select user_id from profiles where role = 'owner'");
       let profile: SeedResult["profile"] = "unchanged";
       if (!existing) {
