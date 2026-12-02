@@ -23,6 +23,116 @@ https://aruna.pahamai.com
 Both applications run on the same core as two concurrent tenants. Each folder
 README says how to demo it.
 
+## Runbook: reproduce the demo from a fresh clone
+
+No credential of any kind is stored in this repository. Every value below is a
+variable **name**; you supply the values.
+
+### Prerequisites
+
+- Node.js 24 and npm.
+- A PostgreSQL database reachable over TLS, with a migration-owner login. The
+  reference demo uses the AWS Lightsail managed database. The committed AWS RDS CA
+  bundle in `db/certs` verifies its TLS; set `DATABASE_CA_CERT_FILE` only to use a
+  different bundle. The migrator role must be able to create roles (`db:bootstrap-roles`).
+- For real model output: an AWS account with Amazon Bedrock access to the model you
+  name in `BEDROCK_MODEL_ID`. Without it, chat commands that need the model fail
+  visibly on the task; the rest of the app works.
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/dear-aseif/aruna-core.git
+cd aruna-core
+npm ci
+```
+
+### 2. Environment file
+
+Copy the names file and fill in your own values. `.env.local` is gitignored.
+
+```bash
+cp .env.example .env.local
+```
+
+Names (see `.env.example`): `DATABASE_URL_MIGRATOR`, `DATABASE_URL_APP`,
+`DATABASE_URL_SERVICE`, `AUTH_SECRET`, `AUTH_URL`, `NEXT_PUBLIC_APP_URL`,
+`BEDROCK_REGION`, `BEDROCK_MODEL_ID`, `CRON_SECRET`. For local runs set `AUTH_URL`
+and `NEXT_PUBLIC_APP_URL` to `http://localhost:3000`. Bedrock credentials come from
+the AWS default credential chain: on a laptop export the server-side
+`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` in the shell that runs the app (they
+are not read from `.env.local`). Generate `AUTH_SECRET` and `CRON_SECRET` as long
+random values, for example `openssl rand -base64 48`.
+
+### 3. Database
+
+```bash
+npm run db:bootstrap-roles   # creates the app and service roles named in DATABASE_URL_APP / _SERVICE
+npm run db:migrate           # applies db/migrations as the migration owner
+npm run db:check             # verifies roles, RLS and grants
+npm run db:seed              # both tenants, catalogs, 14 days of history
+```
+
+`db:bootstrap-roles` is also safe to re-run: roles that already exist get the
+password from your env file, so use the same values the running app uses.
+`db:seed` is idempotent. It prints the two owner passwords **once**, only when it
+creates an owner; they are written nowhere. Keep that output. On a database whose
+owners already exist it prints no password; `npm run db:seed -- --reset-passwords`
+issues new ones (this invalidates the old ones, so do not run it on a shared database).
+
+### 4. Run locally
+
+```bash
+npm run dev      # http://localhost:3000
+```
+
+For a production-style run use `npm run build` then `npm start`. Cron endpoints
+(expiry sweep, routines) are not public; locally run `npm run tasks:sweep` and
+`npm run routines:run` by hand if you want them.
+
+### 5. Seeded owners
+
+| Application | Owner email | Signs in at |
+|---|---|---|
+| Denana (Services) | `owner@denana.example` | `/sign-in` |
+| Toko Seragam (Retail) | `owner@toko-seragam.example` | `/sign-in` |
+
+The passwords are the ones printed by the seed. For the live demo at
+https://aruna.pahamai.com they are held by the founder and given to evaluators
+through the submission form only.
+
+### 6. Demo script
+
+Sign in as each owner on a phone-sized viewport (EN or ID toggle in the header).
+
+**Denana (App 1):**
+1. Chat, Maestro thread: ask for a booking, for example "Book a facial for Rina tomorrow at 10:00". A task appears on the Board.
+2. Bookings screen (nav, `/p/bookings`): use "simulate request", or open the public intake page `/intake/denana` in a signed-out window and submit a request. Both create the identical task.
+3. Board: open the booking task. The Checker result shows; an overlap with a confirmed booking is flagged as an anomaly. Approve it, and the booking appears as confirmed on Bookings. Reject another with a reason.
+4. Briefings: today's briefing lists confirmed bookings and pending requests.
+
+**Toko Seragam (App 2):**
+1. Catalog and Stock screens (`/p/catalog`, `/p/stock`): variants with low-stock flags; edit a stock quantity as the owner.
+2. Chat: ask for a supplier follow-up on a low-stock item. A follow-up draft task is created; approve it on the Board.
+3. Stock: record a goods receipt against a purchase order; a variance against the ordered quantity is shown.
+4. Briefings: the current stock flags section.
+
+**Either owner:** Settings (rename the assistant, read-only Playbook and model configuration, data export zip) and the task detail page with its audit trail.
+
+### 7. Tests
+
+```bash
+npm run typecheck
+npm test            # unit and integration tests; the integration tests need the database
+npm run test:e2e    # phone-viewport smoke (Playwright; starts its own server on port 3100)
+```
+
+Stop `npm run dev` before `npm run test:e2e`. Next.js allows one dev server per
+checkout, so Playwright cannot start its server while yours is running.
+
+The integration tests write to the database in `.env.local`. Point them at a
+disposable database, not at one holding a live demo.
+
 ## Non-negotiable rules baked into the core
 
 - Every business record carries a `tenant_id`; the Data Access Layer is the only

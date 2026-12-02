@@ -992,6 +992,18 @@
         "chatSessionId": "sess_26d150f2-c377-4cd5-bf05-636c916c4e74",
         "timestamp": 1796208246383
       }
+    ],
+    "14.3 Write the README runbook so a fresh clone plus the documented steps reproduces the full demo, and verify the runbook by actually reproducing the demo from a fresh clone in a clean environment; prepare evaluator credentials for the submission only (never in the repository)": [
+      {
+        "executionId": "4440a08c-9c9a-49ab-9bcd-2063756831c5",
+        "chatSessionId": "sess_e982f0ee-4066-4bb1-b980-b932bf54e910",
+        "timestamp": 1796213229251
+      },
+      {
+        "executionId": "af8956f7-ad87-400d-a710-3813d827bbc4",
+        "chatSessionId": "sess_e982f0ee-4066-4bb1-b980-b932bf54e910",
+        "timestamp": 1796217378700
+      }
     ]
   }
 }

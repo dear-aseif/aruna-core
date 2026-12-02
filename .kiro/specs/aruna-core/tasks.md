@@ -108,7 +108,7 @@ All build sessions run under one Kiro sign-in (Google sign-in, 4,000 Kiroween cr
 - [ ] 14. Deployment and evaluation readiness
   - [x] 14.1 Deploy the application to the Lightsail instance with HTTPS; activate system cron entries (routine engine, expiry sweep); verify the live app on a phone viewport. (v1.2: this is the SECOND deployment — the core deployment smoke already ran at task 11.2.)
   - [x] 14.2 Polish seed data: realistic catalogs for both tenants plus a small history of tasks and briefings
-  - [ ] 14.3 Write the README runbook so a fresh clone plus the documented steps reproduces the full demo, and verify the runbook by actually reproducing the demo from a fresh clone in a clean environment; prepare evaluator credentials for the submission only (never in the repository)
+  - [x] 14.3 Write the README runbook so a fresh clone plus the documented steps reproduces the full demo, and verify the runbook by actually reproducing the demo from a fresh clone in a clean environment; prepare evaluator credentials for the submission only (never in the repository)
   - [ ] 14.4 Run the end-to-end smoke path on a phone viewport (seed → login → Maestro command creates a task → approve a booking → briefing shows it; stock flag → follow-up draft → approval → receipt with variance) and the acceptance matrix around it: reject a task with a reason; issue a command directly in a specialist thread; rename the assistant and confirm the new name across chat, briefings, and the workspace; reopen an archived briefing; edit catalog and stock as the owner; use the per-status filter chips on the phone viewport; verify the PWA cache holds the app shell only (no tenant-private responses are cached). Fix what it surfaces
   - _Requirements: 11.1, 11.2, 11.3_
 
