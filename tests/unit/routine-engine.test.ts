@@ -154,7 +154,7 @@ describe("routine engine: shared routine and section registry", () => {
     const r = await runBriefingRoutines({ now: new Date("2031-06-10T00:00:00Z"), ...only(B, E) });
     expect(r.failed).toBe(0);
     const ids = (c: Caller) => seen.get(c.tenantId)!.sections.map((s) => s.id);
-    expect(ids(B)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals, SERVICES_SECTION, FAIL_SECTION]);
+    expect(ids(B)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals, SERVICES_SECTION, "services.todays_bookings", FAIL_SECTION]);
     // E is a Retail tenant: core sections plus the Retail stock section (task 12.6), never the Services ones.
     expect(ids(E)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals, RETAIL_STOCK_SECTION_ID]);
     expect((await routineAudit(E))[0].payload.sections).toEqual(ids(E));

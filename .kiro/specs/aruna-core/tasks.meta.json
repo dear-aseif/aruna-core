@@ -943,6 +943,23 @@
         "executionId": "bb225e9b-c8c4-419b-86c1-6a4030683372",
         "chatSessionId": "sess_8c8fa545-c818-4733-8ac0-aeca1ff142f9",
         "timestamp": 1796185701816
+      },
+      {
+        "executionId": "bb225e9b-c8c4-419b-86c1-6a4030683372",
+        "chatSessionId": "sess_8c8fa545-c818-4733-8ac0-aeca1ff142f9",
+        "timestamp": 1796186196874
+      }
+    ],
+    "13.5 Add the Services briefing section (today's confirmed bookings and pending requests) and write pack tests: overlap detection, intake equivalence, confirmation flow, and a concurrent-approval test (two approvals for the same slot raced against each other — exactly one booking may end confirmed)": [
+      {
+        "executionId": "c2798bda-591b-4cc6-abc7-e26d0f2c0bcf",
+        "chatSessionId": "sess_03e4d88f-91b2-4c2a-bc2f-b31ee397c46e",
+        "timestamp": 1796200750080
+      },
+      {
+        "executionId": "c511f39a-7714-4817-88ec-b93d1b346a7c",
+        "chatSessionId": "sess_03e4d88f-91b2-4c2a-bc2f-b31ee397c46e",
+        "timestamp": 1796200787330
       }
     ]
   }

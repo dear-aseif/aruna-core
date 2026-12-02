@@ -102,7 +102,7 @@ describe("briefing generation from records", () => {
     const all = await stored();
     expect(all).toHaveLength(1);
     expect(all[0].date).toBe(DAY);
-    expect(all[0].sections.map((s) => s.id)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals]);
+    expect(all[0].sections.map((s) => s.id)).toEqual([CORE_SECTION_IDS.yesterdayOutcomes, CORE_SECTION_IDS.pendingApprovals, "services.todays_bookings"]);
 
     const y = factsOf(all[0], CORE_SECTION_IDS.yesterdayOutcomes) as Outcomes;
     expect(y.date).toBe("2031-08-09");

@@ -6,7 +6,7 @@ import { getActivePlaybook } from "@/server/playbook";
 import { executeTask, type ExecutionResult } from "@/server/runtime";
 import { createTaskTx, type TaskOrigin, type TaskRow } from "@/server/tasks";
 import { BOOKING_AGENT } from "./booking-agent";
-import { BOOKING_REQUEST_LIMITS } from "./booking-limits";
+import { BOOKING_REQUEST_KIND, BOOKING_REQUEST_LIMITS } from "./booking-limits";
 /**
  * The booking-request Task (task 13.2, design §2.8 step 1 and amendment #19).
  *
@@ -21,8 +21,7 @@ import { BOOKING_REQUEST_LIMITS } from "./booking-limits";
  * Every field except the four whitelisted submission fields is set by the server. The submission
  * never carries a tenant, an origin, a status or an agent: `parseBookingRequest` drops anything else.
  */
-export const BOOKING_REQUEST_KIND = "booking_request";
-export { BOOKING_REQUEST_LIMITS };
+export { BOOKING_REQUEST_KIND, BOOKING_REQUEST_LIMITS };
 /** One or more submitted fields are missing or malformed. `fields` names them (the four whitelisted names only). Nothing was written. */
 export class InvalidBookingRequestError extends Error {
   constructor(readonly fields: readonly BookingRequestField[]) {
