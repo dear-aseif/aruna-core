@@ -960,6 +960,30 @@
         "executionId": "c511f39a-7714-4817-88ec-b93d1b346a7c",
         "chatSessionId": "sess_03e4d88f-91b2-4c2a-bc2f-b31ee397c46e",
         "timestamp": 1796200787330
+      },
+      {
+        "executionId": "ddf6513d-a382-44d6-a42d-1c478f427ae9",
+        "chatSessionId": "sess_03e4d88f-91b2-4c2a-bc2f-b31ee397c46e",
+        "timestamp": 1796203620229
+      }
+    ],
+    "13. Services Pack — Denana": [
+      {
+        "executionId": "ddf6513d-a382-44d6-a42d-1c478f427ae9",
+        "chatSessionId": "sess_03e4d88f-91b2-4c2a-bc2f-b31ee397c46e",
+        "timestamp": 1796203620300
+      }
+    ],
+    "14.1 Deploy the application to the Lightsail instance with HTTPS; activate system cron entries (routine engine, expiry sweep); verify the live app on a phone viewport. (v1.2: this is the SECOND deployment — the core deployment smoke already ran at task 11.2.)": [
+      {
+        "executionId": "9442758b-4b96-497e-a554-9e428389f4f1",
+        "chatSessionId": "sess_b951fdce-b8d3-4d34-abf3-4960d10e566f",
+        "timestamp": 1796206243697
+      },
+      {
+        "executionId": "2b574f28-340c-4554-ab51-96b8d6f0057e",
+        "chatSessionId": "sess_b951fdce-b8d3-4d34-abf3-4960d10e566f",
+        "timestamp": 1796207703822
       }
     ]
   }
