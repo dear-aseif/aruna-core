@@ -92,7 +92,9 @@ describe("a submission", () => {
     expect(after).toHaveLength(before + 1);
     const t = after[after.length - 1];
     expect(t).toMatchObject({ tenant_id: A, origin: "intake", agent: "booking", created_by: `intake:${SLUG_A}` });
-    expect(t.payload).toEqual({
+    // The request record itself; the executor's draft (action_type, fields) is added by task 13.3 and tested in booking-draft.test.ts.
+    const { action_type: _a, fields: _f, ...requestRecord } = t.payload;
+    expect(requestRecord).toEqual({
       kind: BOOKING_REQUEST_KIND,
       customer_name: GOOD.customerName,
       treatment_id: expect.any(String),
@@ -104,7 +106,7 @@ describe("a submission", () => {
     expect((await asCreated(A, t.id)).initialStatus).toBe("queued");
     expect(await tasksOf(B)).toEqual(expect.not.arrayContaining([expect.objectContaining({ id: t.id })]));
   });
-  it("runs the executor in the request: the execution attempt is recorded (drafting itself is task 13.3)", async () => {
+  it("runs the executor in the request: the execution attempt is recorded (the draft is covered in booking-draft.test.ts)", async () => {
     const t = (await tasksOf(A)).find((x) => x.origin === "intake")!;
     const types = (await auditTypes(A, t.id)).map((e) => `${e.type}${e.payload.action ? `:${e.payload.action}` : ""}`);
     expect(types).toContain("task.created");
