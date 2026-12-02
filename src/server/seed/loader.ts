@@ -5,6 +5,7 @@ import { withTenant, type Caller } from "../dal";
 import { hashPassword } from "../auth/password";
 import { activatePlaybook, validatePlaybook } from "../playbook";
 import { loadRetailCatalog, type CatalogLoadResult } from "../../../apps/toko-seragam-retail/src/catalog-loader";
+import { loadPurchasing, parsePurchasing, type PurchasingLoadResult } from "../../../apps/toko-seragam-retail/src/purchasing-loader";
 import { loadInitialStock, parseInventory, type InventoryLoadResult } from "../../../apps/toko-seragam-retail/src/inventory-loader";
 import { loadTreatments, type TreatmentsLoadResult } from "../../../apps/denana-services/src/treatments-loader";
 import type { ServicesCatalog } from "../../../apps/denana-services/src/pack";
@@ -30,6 +31,8 @@ export interface SeedTenant {
   slug?: string;
   /** Retail only (task 12.2): separate inventory file with the initial stock, relative to the repository root. Applied through the stock service. */
   inventoryFile?: string;
+  /** Retail only (task 14.4): separate purchasing file with suppliers and open ('ordered') purchase orders, relative to the repository root. */
+  purchasingFile?: string;
   /** Task 14.2: the pack's history templates (task and briefing history for past business days), relative to the repository root, in the application folder. */
   historyFile?: string;
 }
@@ -49,6 +52,7 @@ export const SEED_TENANTS: readonly SeedTenant[] = [
     tenantId: "5eed0000-0000-4000-8000-00000000a5e2",
     playbookFile: "apps/toko-seragam-retail/playbook.json",
     inventoryFile: "apps/toko-seragam-retail/inventory.json",
+    purchasingFile: "apps/toko-seragam-retail/purchasing.json",
     historyFile: "apps/toko-seragam-retail/history.json",
     ownerEmail: "owner@toko-seragam.example",
     pack: "retail",
@@ -68,6 +72,8 @@ export interface SeedResult {
   catalog?: CatalogLoadResult;
   /** Retail only (task 12.2): initial stock applied through the stock service. A re-run applies nothing and keeps owner edits. */
   inventory?: InventoryLoadResult;
+  /** Retail only (task 14.4): suppliers and open purchase orders. A re-run inserts nothing. */
+  purchasing?: PurchasingLoadResult;
   /** Services only (task 13.1): what the treatments loader inserted. Idempotent: a re-run inserts nothing. */
   treatments?: TreatmentsLoadResult;
   /** Task 14.2: seed history (tasks and briefings for past business days). Present only when the run asked for history. Idempotent: a re-run on the same day inserts nothing. */
@@ -171,6 +177,11 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     t.pack === "retail" && t.inventoryFile
       ? await withTenant(caller, async (tx) => loadInitialStock(tx, parseInventory(await readPlaybookFile(t.inventoryFile!, opts.root))), "service")
       : undefined;
+  // Step 4b (Retail, task 14.4): suppliers and open purchase orders, insert-if-missing (stock must exist first: lines reference variants).
+  const purchasing =
+    t.pack === "retail" && t.purchasingFile
+      ? await withTenant(caller, async (tx) => loadPurchasing(tx, parsePurchasing(await readPlaybookFile(t.purchasingFile!, opts.root))), "service")
+      : undefined;
   // Step 3b (Services, task 13.1): load the Playbook treatments, insert-if-missing.
   const treatments =
     t.pack === "services" ? await withTenant(caller, (tx) => loadTreatments(tx, pb.catalog as ServicesCatalog), "service") : undefined;
@@ -188,6 +199,7 @@ export async function seedTenant(t: SeedTenant, opts: { resetPasswords?: boolean
     version,
     catalog,
     inventory,
+    purchasing,
     treatments,
     history,
     credential: password ? { email: t.ownerEmail, password } : undefined,

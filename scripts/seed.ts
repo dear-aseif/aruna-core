@@ -18,6 +18,7 @@ async function main() {
     console.log(
       `${r.key} ${r.tenantId}: tenant ${r.tenantCreated ? "created" : "existing"}, owner profile ${r.profile}, playbook ${r.playbook} (v${r.version})` +
         (r.catalog ? `, catalog +${r.catalog.productsInserted} product(s) +${r.catalog.variantsInserted} variant(s), ${r.catalog.variantsExisting} existing` : "") +
+        (r.purchasing ? `, purchasing +${r.purchasing.suppliersInserted} supplier(s) +${r.purchasing.purchaseOrdersInserted} purchase order(s), ${r.purchasing.purchaseOrdersExisting} existing` : "") +
         (r.treatments ? `, treatments +${r.treatments.treatmentsInserted}, ${r.treatments.treatmentsExisting} existing` : "") +
         (r.inventory ? `, stock applied ${r.inventory.applied}, skipped ${r.inventory.skipped}` : "") +
         (r.history

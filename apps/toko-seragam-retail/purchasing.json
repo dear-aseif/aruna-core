@@ -1,0 +1,22 @@
+{
+  "_note": "Synthetic suppliers and open purchase orders for the seeded Toko Seragam tenant (task 14.4), so the supplier follow-up and goods-receipt demo has records to work from. PO lines name low-stock SKUs from inventory.json. No real data.",
+  "suppliers": [
+    { "name": "Pemasok Seragam Nusantara (synthetic)", "contact": "contoh-nusantara@example.invalid" },
+    { "name": "CV Konveksi Bima Jaya (synthetic)", "contact": "contoh-bimajaya@example.invalid" }
+  ],
+  "purchaseOrders": [
+    {
+      "reference": "PO-2026-001",
+      "supplier": "Pemasok Seragam Nusantara (synthetic)",
+      "lines": [
+        { "sku": "KSD-PTH-L", "qtyOrdered": 24 },
+        { "sku": "CSD-MRH-L", "qtyOrdered": 18 }
+      ]
+    },
+    {
+      "reference": "PO-2026-002",
+      "supplier": "CV Konveksi Bima Jaya (synthetic)",
+      "lines": [{ "sku": "KSMP-PTH-XL", "qtyOrdered": 10 }]
+    }
+  ]
+}
