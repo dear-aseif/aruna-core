@@ -985,6 +985,13 @@
         "chatSessionId": "sess_b951fdce-b8d3-4d34-abf3-4960d10e566f",
         "timestamp": 1796207703822
       }
+    ],
+    "14.2 Polish seed data: realistic catalogs for both tenants plus a small history of tasks and briefings": [
+      {
+        "executionId": "463f5321-8ff9-4315-ae10-3febb0cca336",
+        "chatSessionId": "sess_26d150f2-c377-4cd5-bf05-636c916c4e74",
+        "timestamp": 1796208246383
+      }
     ]
   }
 }
