@@ -879,6 +879,48 @@
         "executionId": "16152792-3dcd-46aa-b0b4-d1eff05167b4",
         "chatSessionId": "sess_5107f090-4c85-46ef-a1da-b3d589190bee",
         "timestamp": 1796171943017
+      },
+      {
+        "executionId": "9c34aee9-da2b-4d95-a3a8-9a30d29fd83a",
+        "chatSessionId": "sess_5107f090-4c85-46ef-a1da-b3d589190bee",
+        "timestamp": 1796174571940
+      }
+    ],
+    "13.3 Implement the Booking agent's confirmation draft and the deterministic overlap rule: any overlap with a confirmed booking is flagged as an anomaly before the task can reach Pending Approval": [
+      {
+        "executionId": "eba767ef-6960-4975-8deb-96b22b0861e5",
+        "chatSessionId": "sess_1c62a723-04bf-4b89-8daf-a924374d1e2c",
+        "timestamp": 1796174827874
+      },
+      {
+        "executionId": "f443d1a3-ce2c-4323-a5f4-fdd38681bc88",
+        "chatSessionId": "sess_6254257d-2889-474d-9a52-dc4121245380",
+        "timestamp": 1796175044605
+      },
+      {
+        "executionId": "5c610ca0-e682-409e-9de1-00794796db6c",
+        "chatSessionId": "sess_ef6b8e9b-1262-47bc-96f7-47977a10cdf5",
+        "timestamp": 1796175419259
+      },
+      {
+        "executionId": "fc7e64a7-1933-4f82-8eb6-d3b905d977df",
+        "chatSessionId": "sess_ef6b8e9b-1262-47bc-96f7-47977a10cdf5",
+        "timestamp": 1796175461488
+      },
+      {
+        "executionId": "fc7e64a7-1933-4f82-8eb6-d3b905d977df",
+        "chatSessionId": "sess_ef6b8e9b-1262-47bc-96f7-47977a10cdf5",
+        "timestamp": 1796178111141
+      },
+      {
+        "executionId": "29096316-e1a4-44b3-b0fe-31759813e6c0",
+        "chatSessionId": "sess_ef6b8e9b-1262-47bc-96f7-47977a10cdf5",
+        "timestamp": 1796178563036
+      },
+      {
+        "executionId": "29096316-e1a4-44b3-b0fe-31759813e6c0",
+        "chatSessionId": "sess_ef6b8e9b-1262-47bc-96f7-47977a10cdf5",
+        "timestamp": 1796178868844
       }
     ]
   }
