@@ -7,6 +7,9 @@ import { transitionTask } from "@/server/tasks";
 import { createModelGateway } from "@/server/gateway";
 import {
   MAX_REWORK_RETURNS,
+  MODEL_REVIEW_SYSTEM_PROMPT,
+  SYSTEM_FACTS_NOTE,
+  buildMessage,
   checkTaskWithReview,
   numberEquality,
   registerActionType,
@@ -147,5 +150,54 @@ describe("model review", () => {
     const id = await inReview(GATED, { item: "x", qty: 12 });
     await expect(review(id, createFakeAdapter({ kind: "malformed" }))).rejects.toMatchObject({ kind: "malformed_output" });
     expect((await row(id)).status).toBe("failed");
+  });
+});
+
+describe("model review prompt and payload (gate fix 14.4)", () => {
+  const task = { title: "Confirm booking" } as never;
+
+  it("the prompt forbids flagging machine formats and recomputing time zones", () => {
+    expect(MODEL_REVIEW_SYSTEM_PROMPT).toContain("NOT under review");
+    expect(MODEL_REVIEW_SYSTEM_PROMPT).toMatch(/Never flag a machine representation/);
+    expect(MODEL_REVIEW_SYSTEM_PROMPT).toMatch(/ISO or UTC timestamps, raw numbers without a currency symbol, stored date formats, names written as stored/);
+    expect(MODEL_REVIEW_SYSTEM_PROMPT).toMatch(/Do NOT convert or recompute time zones/);
+    expect(MODEL_REVIEW_SYSTEM_PROMPT).toMatch(/misleading, impolite, contradictory/); // teeth kept
+  });
+
+  it("a draft with a message is sent as owner text plus labelled system facts", () => {
+    const body = JSON.parse(
+      buildMessage({
+        task,
+        actionType: "services.booking.confirm",
+        fields: { customer: "Sari", price: 150000, ends_at: "2026-12-15T03:00:00.000Z", message: "Halo Sari, booking Anda Selasa, 15 Des 2026, 10:00 WITA." },
+      }),
+    );
+    expect(body.text_for_owner).toBe("Halo Sari, booking Anda Selasa, 15 Des 2026, 10:00 WITA.");
+    expect(body.system_facts_note).toBe(SYSTEM_FACTS_NOTE);
+    expect(body.system_facts).toEqual({ customer: "Sari", price: 150000, ends_at: "2026-12-15T03:00:00.000Z" });
+  });
+
+  it("a draft without a message (non-booking) still sends all fields as system facts", () => {
+    const body = JSON.parse(buildMessage({ task, actionType: "x", fields: { item: "Kemeja SD", qty: 12 } }));
+    expect(body.text_for_owner).toBeUndefined();
+    expect(body.system_facts).toEqual({ item: "Kemeja SD", qty: 12 });
+    expect(body.system_facts_note).toBe(SYSTEM_FACTS_NOTE);
+  });
+
+  it("the gateway call carries the hardened prompt and the built payload", async () => {
+    const id = await inReview(GATED, { item: "Kemeja SD", qty: 12, message: "Halo, mohon konfirmasi pesanan." });
+    const fake = createFakeAdapter(OK);
+    await review(id, fake);
+    expect(fake.calls[0].system).toBe(MODEL_REVIEW_SYSTEM_PROMPT);
+    const sent = JSON.parse(fake.calls[0].messages[0].content as string);
+    expect(sent.text_for_owner).toBe("Halo, mohon konfirmasi pesanan.");
+    expect(sent.system_facts).toEqual({ item: "Kemeja SD", qty: 12 });
+  });
+
+  it("review keeps its teeth: a wording-defect verdict still flags and returns the task to Working", async () => {
+    const id = await inReview(GATED, { item: "Kemeja SD", qty: 12, message: "Kirim sekarang atau batal." });
+    const fake = createFakeAdapter({ kind: "success", text: JSON.stringify({ verdict: "flag", issues: ["the text is impolite"] }) });
+    expect(await review(id, fake)).toMatchObject({ passed: false, route: "working", modelReviewed: true });
+    expect((await row(id)).anomaly).toContain("the text is impolite");
   });
 });
