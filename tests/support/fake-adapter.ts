@@ -12,6 +12,10 @@ export type FakeBehavior =
   | { kind: "provider_error"; message?: string }
   /** Waits `ms` (or until aborted), then answers. Used to force the gateway's per-call timeout. */
   | { kind: "delay"; ms: number; text?: string }
+  /** Never settles and ignores the abort signal: a non-cooperative hang. */
+  | { kind: "hang" }
+  /** Ignores the abort signal and answers after `ms`: a hang that resolves late. */
+  | { kind: "late"; ms: number; text?: string }
   /** Answers with text that is not valid for the caller's response schema (not JSON). */
   | { kind: "malformed"; text?: string };
 
@@ -45,6 +49,11 @@ export function createFakeAdapter(...initial: FakeBehavior[]): FakeAdapter {
           throw new Error(b.message ?? "fake provider error");
         case "malformed":
           return { text: b.text ?? "this is not json", usage: { inputTokens: 4, outputTokens: 2 } };
+        case "hang":
+          return new Promise<AdapterResponse>(() => undefined);
+        case "late":
+          await new Promise<void>((resolve) => setTimeout(resolve, b.ms));
+          return { text: b.text ?? "too late", usage: { inputTokens: 1, outputTokens: 1 } };
         case "delay":
           await new Promise<void>((resolve, reject) => {
             const timer = setTimeout(resolve, b.ms);

@@ -1,7 +1,7 @@
 import type { Caller, TenantTx } from "@/server/dal";
 import { withTenant } from "@/server/dal";
 import { getSpecialist } from "@/server/agents";
-import { adapterForTenant, createModelGateway, type ModelGateway } from "@/server/gateway";
+import { gatewayForTenant, type ModelGateway } from "@/server/gateway";
 import { getActivePlaybook } from "@/server/playbook";
 import { executeTask, type ExecutionResult } from "@/server/runtime";
 import { createTaskTx, type TaskOrigin, type TaskRow } from "@/server/tasks";
@@ -115,7 +115,7 @@ export async function createBookingRequestTx(tx: TenantTx, input: BookingRequest
 }
 /** Builds the gateway for a tenant's model calls. Production: the tenant's configured adapter. Tests inject another. */
 export type GatewayFactory = (tenantId: string) => Promise<ModelGateway>;
-export const defaultGatewayFactory: GatewayFactory = async (tenantId) => createModelGateway(await adapterForTenant(tenantId));
+export const defaultGatewayFactory: GatewayFactory = (tenantId) => gatewayForTenant(tenantId);
 export interface BookingRequestResult {
   /** The task as created (status Queued), before the executor ran. */
   created: TaskRow;

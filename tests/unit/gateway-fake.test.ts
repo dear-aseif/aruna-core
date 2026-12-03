@@ -333,3 +333,121 @@ describe("model failover (S3 gate fix 14.4)", () => {
     expect(fallbackAdapterFor(cfg, { ...ENV, BEDROCK_FALLBACK_MODEL_ID: "fb.model-v1:0" })).toMatchObject({ provider: "bedrock", model: "fb.model-v1:0" });
   });
 });
+
+describe("failover on a hanging provider (S3 gate fix 14.4)", () => {
+  const BUDGET = 400;
+  const DB_ALLOWANCE = 4_000; // audit writes go to the remote test database
+  const fallbackFake = (...b: Parameters<typeof createFakeAdapter>) => ({ ...createFakeAdapter(...b), model: "fake-fallback-1" });
+  const usageOf = async (taskId: string) =>
+    (await withTenant(OWNER, (tx) => getTaskHistory(tx, taskId))).filter((e) => e.type === "model.usage");
+  const call = (gw: ReturnType<typeof createModelGateway>, taskId: string) =>
+    gw.complete({ tenantId: OWNER.tenantId, taskId, system: "s", messages });
+
+  it("a primary that never answers: the task passes via the fallback and the timeout attempt is audited with the failover fields", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "hang" });
+    const fallback = fallbackFake({ kind: "success", text: "rescued" });
+    const started = Date.now();
+    const r = await call(createModelGateway(primary, { fallback, timeoutMs: BUDGET }), taskId);
+    expect(Date.now() - started).toBeLessThan(BUDGET + DB_ALLOWANCE);
+    expect(r.text).toBe("rescued");
+    expect(primary.calls[0].signal?.aborted).toBe(true);
+    expect((await taskRow(taskId)).status).toBe("working");
+    const usage = await usageOf(taskId);
+    expect(usage).toHaveLength(2);
+    expect(usage[0].payload).toMatchObject({ model: "fake-model-1", outcome: "timeout", failed_over_to_model: "fake-fallback-1" });
+    expect(usage[0].payload.task_state).toBeUndefined();
+    expect(usage[1].payload).toMatchObject({ model: "fake-fallback-1", outcome: "success", failover_from_model: "fake-model-1" });
+    const attempts = (await withTenant(OWNER, (tx) => getTaskHistory(tx, taskId))).filter((e) => e.type === "model.attempt");
+    expect(attempts.map((e) => e.payload.model)).toEqual(["fake-model-1", "fake-fallback-1"]);
+  });
+
+  it("both models hang: the call ends within about two budgets, the task is Failed and names both attempts", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "hang" });
+    const fallback = fallbackFake({ kind: "hang" });
+    const started = Date.now();
+    await expect(call(createModelGateway(primary, { fallback, timeoutMs: BUDGET }), taskId)).rejects.toMatchObject({
+      kind: "provider_failure",
+      message: expect.stringContaining("both model attempts failed"),
+    });
+    expect(Date.now() - started).toBeLessThan(BUDGET * 2 + DB_ALLOWANCE);
+    const task = await taskRow(taskId);
+    expect(task.status).toBe("failed");
+    expect(task.error).toContain("fake-model-1 (timeout)");
+    expect(task.error).toContain("fake-fallback-1 (timeout)");
+    const usage = await usageOf(taskId);
+    expect(usage.map((e) => [e.payload.model, e.payload.outcome])).toEqual([
+      ["fake-model-1", "timeout"],
+      ["fake-fallback-1", "timeout"],
+    ]);
+    expect(usage[0].payload.failed_over_to_model).toBe("fake-fallback-1");
+    // each attempt was held to the budget (about 2x at most), independent of database latency
+    for (const u of usage) expect(Number(u.payload.duration_ms)).toBeLessThan(BUDGET * 2);
+    expect(usage[1].payload).toMatchObject({ failover_from_model: "fake-model-1", task_state: "failed" });
+  });
+
+  it("primary hangs, fallback fails instantly: combined failure, not a hang", async () => {
+    const taskId = await workingTask();
+    await expect(
+      call(createModelGateway(createFakeAdapter({ kind: "hang" }), { fallback: fallbackFake({ kind: "provider_error" }), timeoutMs: BUDGET }), taskId),
+    ).rejects.toMatchObject({ kind: "provider_failure" });
+    const task = await taskRow(taskId);
+    expect(task.status).toBe("failed");
+    expect(task.error).toContain("fake-model-1 (timeout)");
+    expect(task.error).toContain("fake-fallback-1 (provider_failure)");
+  });
+
+  it("regression: an instant provider error still fails over", async () => {
+    const taskId = await workingTask();
+    const fallback = fallbackFake({ kind: "success", text: "ok2" });
+    const r = await call(createModelGateway(createFakeAdapter({ kind: "provider_error" }), { fallback, timeoutMs: BUDGET }), taskId);
+    expect(r.text).toBe("ok2");
+    expect((await usageOf(taskId))[0].payload).toMatchObject({ outcome: "provider_failure", failed_over_to_model: "fake-fallback-1" });
+  });
+
+  it("regression: malformed output does not fail over, and unset fallback keeps a hang a plain timeout", async () => {
+    const t1 = await workingTask();
+    const fb = fallbackFake();
+    await expect(
+      createModelGateway(createFakeAdapter({ kind: "malformed" }), { fallback: fb, timeoutMs: BUDGET }).complete({
+        tenantId: OWNER.tenantId,
+        taskId: t1,
+        system: "s",
+        messages,
+        responseSchema: z.object({ a: z.number() }),
+      }),
+    ).rejects.toMatchObject({ kind: "malformed_output" });
+    expect(fb.calls).toHaveLength(0);
+
+    const t2 = await workingTask();
+    await expect(call(createModelGateway(createFakeAdapter({ kind: "hang" }), { timeoutMs: BUDGET }), t2)).rejects.toMatchObject({ kind: "timeout" });
+    const task = await taskRow(t2);
+    expect(task.status).toBe("failed");
+    expect(task.error).not.toContain("both model attempts");
+  });
+
+  it("a hang that resolves after the budget does not double-write or change the outcome", async () => {
+    const taskId = await workingTask();
+    const primary = createFakeAdapter({ kind: "late", ms: BUDGET * 3, text: "too late" });
+    const fallback = fallbackFake({ kind: "success", text: "on time" });
+    const r = await call(createModelGateway(primary, { fallback, timeoutMs: BUDGET }), taskId);
+    expect(r.text).toBe("on time");
+    await new Promise((res) => setTimeout(res, BUDGET * 4)); // let the abandoned call settle
+    const usage = await usageOf(taskId);
+    expect(usage.map((e) => [e.payload.model, e.payload.outcome])).toEqual([
+      ["fake-model-1", "timeout"],
+      ["fake-fallback-1", "success"],
+    ]);
+    expect((await taskRow(taskId)).status).toBe("working");
+  });
+});
+
+describe("default gateway factories carry the fallback (S3 gate fix 14.4)", () => {
+  it("the Services booking path builds its gateway with gatewayForTenant, not a bare primary adapter", () => {
+    const src = readFileSync(path.join(process.cwd(), "apps/denana-services/src/booking-request.ts"), "utf8");
+    expect(src).toMatch(/defaultGatewayFactory[^\n]*gatewayForTenant/);
+    expect(src).not.toMatch(/createModelGateway\(/);
+  });
+});
+

@@ -13,12 +13,22 @@ export interface BedrockAdapterOptions {
   client?: BedrockSender;
 }
 
+/** Client-side bounds; the gateway's per-attempt timeout is the authority and is not changed by them. */
+export const CONNECTION_TIMEOUT_MS = 10_000;
+export const SOCKET_IDLE_TIMEOUT_MS = 60_000;
+
 /**
  * The real client. `maxAttempts: 1` disables the SDK's default retries: one gateway call is
  * exactly one provider attempt (task 5.3), so accounting and the timeout cover every attempt.
  */
 export function createBedrockClient(region: string): BedrockRuntimeClient {
-  return new BedrockRuntimeClient({ region, maxAttempts: 1 });
+  // Socket-level bounds as a second line behind the gateway's per-attempt race: a connection that
+  // never opens or a socket that goes silent is closed by the client instead of lingering.
+  return new BedrockRuntimeClient({
+    region,
+    maxAttempts: 1,
+    requestHandler: { connectionTimeout: CONNECTION_TIMEOUT_MS, requestTimeout: SOCKET_IDLE_TIMEOUT_MS },
+  });
 }
 
 /** Amazon Bedrock adapter (Converse API). The only module that imports the Bedrock SDK. */

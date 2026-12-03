@@ -46,18 +46,29 @@ export interface GatewayOptions {
   fallback?: ProviderAdapter;
 }
 
-/** Run one provider attempt, aborting and failing with ProviderTimeoutError when `ms` elapses. */
+/**
+ * Run one provider attempt under a hard budget. When `ms` elapses the attempt fails with
+ * ProviderTimeoutError and the signal is aborted, whether or not the adapter honours the signal:
+ * the race, not the adapter, bounds the attempt. The abandoned call's late result or rejection is
+ * swallowed here and never reaches the caller, so a hang that resolves later cannot write anything.
+ */
 async function withTimeout<T>(ms: number, call: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       reject(new ProviderTimeoutError()); // first, so the timeout wins the race against the abort rejection
-      controller.abort();
+      try {
+        controller.abort();
+      } catch {
+        /* an abort listener that throws must not break the timeout */
+      }
     }, ms);
   });
+  const work = (async () => call(controller.signal))(); // a synchronous throw becomes a rejection
+  work.catch(() => undefined); // the loser of the race must never become an unhandled rejection
   try {
-    return await Promise.race([call(controller.signal), timeout]);
+    return await Promise.race([work, timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -99,7 +110,14 @@ export function createModelGateway(adapter: ProviderAdapter, options: GatewayOpt
       // Failover: one retry of the same call against the fallback model. Both attempts are accounted,
       // the primary's usage entry names the fallback it handed over to, and the fallback's entries
       // name the primary it replaced, so the audit trail shows the swap.
-      const second = await runAttempt(fallback, request, association, { provider: adapter.provider, model: adapter.model }, false);
+      const second = await runAttempt(
+        fallback,
+        request,
+        association,
+        { provider: adapter.provider, model: adapter.model },
+        false,
+        { model: adapter.model, kind: primary.failure.kind },
+      );
       if (second.ok) return second.result;
       throw second.failure;
     },
@@ -117,6 +135,7 @@ export function createModelGateway(adapter: ProviderAdapter, options: GatewayOpt
     association: Association,
     failoverFrom: { provider: string; model: string } | undefined,
     mayFailOver: boolean,
+    primaryFailure?: { model: string; kind: string },
   ): Promise<AttemptResult> {
     const ctx: CallContext = {
       tenantId: request.tenantId,
@@ -175,15 +194,26 @@ export function createModelGateway(adapter: ProviderAdapter, options: GatewayOpt
             );
     }
 
+    // A fallback that also fails ends the call as one combined failure naming both attempts.
+    if (failure && primaryFailure && canFailOver(failure)) {
+      failure = new GatewayError(
+        "provider_failure",
+        `both model attempts failed: ${primaryFailure.model} (${primaryFailure.kind}), ${target.model} (${failure.kind})`,
+        { association, cause: failure },
+      );
+    }
+
     const durationMs = Date.now() - started;
     if (failure) {
-      const kind = failure.kind === "timeout" || failure.kind === "malformed_output" ? failure.kind : "provider_failure";
+      // the audit outcome keeps the attempt's own kind (a timeout stays a timeout), even inside a combined failure
+      const own = failure.cause instanceof GatewayError ? failure.cause : failure;
+      const kind = own.kind === "timeout" || own.kind === "malformed_output" ? own.kind : "provider_failure";
       const handOver = mayFailOver && canFailOver(failure);
       await accounting.recordOutcome(ctx, {
         outcome: OUTCOME_OF[kind],
         usage,
         durationMs,
-        error: `Model call failed (${kind}): ${failure.message}`,
+        error: `Model call failed (${failure.kind}): ${failure.message}`,
         ...(handOver && fallback ? { failedOverTo: { provider: fallback.provider, model: fallback.model } } : {}),
       });
       return { ok: false, failure };
