@@ -188,5 +188,20 @@ test.describe("shell language", () => {
     await expect(rail).toBeVisible();
     await rail.getByRole("button", { name: "ID" }).click();
     await expect(page.locator("aside").getByRole("button", { name: "Keluar" })).toBeVisible();
+    // From md up the rail control is the only visible sign-out; the phone header one is hidden.
+    await expect(page.getByRole("button", { name: "Keluar" })).toHaveCount(1);
+    await expect(page.getByTestId("sign-out")).toBeVisible();
+    await expect(page.getByTestId("sign-out-mobile")).toBeHidden();
+  });
+  test("on a phone the header carries a working sign-out and the rail one is hidden", async ({ page }) => {
+    await signIn(page, A.email);
+    await expect(page.getByTestId("sign-out-mobile")).toBeVisible();
+    await expect(page.getByTestId("sign-out")).toBeHidden();
+    await expect(page.getByRole("button", { name: /^(Sign out|Keluar)$/ })).toHaveCount(1);
+    await page.getByTestId("sign-out-mobile").click();
+    await expect(page).toHaveURL(/\/sign-in$/);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await page.goto("/settings");
+    await expect(page).toHaveURL(/\/sign-in$/);
   });
 });

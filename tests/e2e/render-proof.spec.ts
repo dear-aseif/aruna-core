@@ -48,8 +48,10 @@ test("shell on a phone, EN then ID", async ({ page }) => {
   await expect(page).toHaveURL(/\/board$/);
   const nav = page.getByTestId("bottom-nav");
   await expect(nav.getByRole("link").first()).toHaveText("Board");
+  await expect(page.locator("header").getByTestId("sign-out-mobile")).toHaveText("Sign out");
   await page.screenshot({ path: `${OUT}/shell-en.png` });
   await page.locator("header").getByTestId("language-toggle").getByRole("button", { name: "ID" }).click();
   await expect(nav.getByRole("link").first()).toHaveText("Papan");
+  await expect(page.locator("header").getByTestId("sign-out-mobile")).toHaveText("Keluar");
   await page.screenshot({ path: `${OUT}/shell-id.png` });
 });

@@ -50,14 +50,27 @@ function ShellFrame(props: Parameters<typeof WorkspaceShell>[0]) {
         </nav>
         <div className="mt-auto flex flex-col gap-cozy">
           <LanguageToggle />
-          <form action={props.signOut}>
-            <Button type="submit" variant="outline" size="sm">{t("shell.signOut")}</Button>
-          </form>
+          <SignOutForm action={props.signOut} testId="sign-out" />
         </div>
       </aside>
-      <BusinessHeader variant="bar" businessName={props.businessName} assistantName={props.assistantName} action={<LanguageToggle />} />
+      <BusinessHeader variant="bar" businessName={props.businessName} assistantName={props.assistantName} action={
+        <div className="flex items-center gap-snug">
+          <LanguageToggle />
+          <SignOutForm action={props.signOut} testId="sign-out-mobile" />
+        </div>
+      } />
       <main className="flex-1 p-gutter pb-clear-nav md:pb-gutter">{props.children}</main>
       <BottomNav label={t("shell.navLabel")} items={items} />
     </div>
+  );
+}
+
+/** The one sign-out control. The rail and the phone header each render one; only one is visible per breakpoint. */
+function SignOutForm(props: { action: () => Promise<void>; testId: string }) {
+  const { t } = useT();
+  return (
+    <form action={props.action}>
+      <Button type="submit" variant="outline" size="sm" data-testid={props.testId}>{t("shell.signOut")}</Button>
+    </form>
   );
 }
