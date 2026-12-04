@@ -1004,6 +1004,40 @@
         "chatSessionId": "sess_e982f0ee-4066-4bb1-b980-b932bf54e910",
         "timestamp": 1796217378700
       }
+    ],
+    "14.4 Run the end-to-end smoke path on a phone viewport (seed → login → Maestro command creates a task → approve a booking → briefing shows it; stock flag → follow-up draft → approval → receipt with variance) and the acceptance matrix around it: reject a task with a reason; issue a command directly in a specialist thread; rename the assistant and confirm the new name across chat, briefings, and the workspace; reopen an archived briefing; edit catalog and stock as the owner; use the per-status filter chips on the phone viewport; verify the PWA cache holds the app shell only (no tenant-private responses are cached). Fix what it surfaces": [
+      {
+        "executionId": "c0f22e8c-6737-4378-a900-cb859595f938",
+        "chatSessionId": "sess_ed45c622-7bee-461f-ae3e-d3b1a348c015",
+        "timestamp": 1796218301711
+      },
+      {
+        "executionId": "148e7150-339d-4dac-97dc-9901a737370f",
+        "chatSessionId": "sess_ed45c622-7bee-461f-ae3e-d3b1a348c015",
+        "timestamp": 1796218886000
+      },
+      {
+        "executionId": "a7b29521-dc91-4360-92ae-f8c8f2ea8f25",
+        "chatSessionId": "sess_ed45c622-7bee-461f-ae3e-d3b1a348c015",
+        "timestamp": 1796220575226
+      },
+      {
+        "executionId": "7c7ea4f2-a4bb-48dd-be01-0d89939a30d9",
+        "chatSessionId": "sess_ed45c622-7bee-461f-ae3e-d3b1a348c015",
+        "timestamp": 1796340217318
+      },
+      {
+        "executionId": "bb21c639-28e3-4a02-be8c-5d9b7729eaa2",
+        "chatSessionId": "sess_ed45c622-7bee-461f-ae3e-d3b1a348c015",
+        "timestamp": 1796345252330
+      }
+    ],
+    "14. Deployment and evaluation readiness": [
+      {
+        "executionId": "bb21c639-28e3-4a02-be8c-5d9b7729eaa2",
+        "chatSessionId": "sess_ed45c622-7bee-461f-ae3e-d3b1a348c015",
+        "timestamp": 1796345252439
+      }
     ]
   }
 }
