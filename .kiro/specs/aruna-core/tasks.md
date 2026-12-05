@@ -112,8 +112,15 @@ All build sessions run under one Kiro sign-in (Google sign-in, 4,000 Kiroween cr
   - [x] 14.4 Run the end-to-end smoke path on a phone viewport (seed → login → Maestro command creates a task → approve a booking → briefing shows it; stock flag → follow-up draft → approval → receipt with variance) and the acceptance matrix around it: reject a task with a reason; issue a command directly in a specialist thread; rename the assistant and confirm the new name across chat, briefings, and the workspace; reopen an archived briefing; edit catalog and stock as the owner; use the per-status filter chips on the phone viewport; verify the PWA cache holds the app shell only (no tenant-private responses are cached). Fix what it surfaces
   - _Requirements: 11.1, 11.2, 11.3_
 
+- [ ] 16. Maestro answers business-data questions (design amendment #9, founder-approved 5 Dec 2026)
+  - [x] 16.1 Seam report before building (R5): confirm in writing the smallest pack-blind registration for question intents (proposed: `src/server/questions/registry.ts`, pack-scoped `registerQuestionIntent`, composed in `src/server/packs/index.ts`), the stock-service read function needed (the service only has writers today), and the deterministic definition of "question-shaped" for R6. **Approved by the founder 5 Dec 2026** (seam, stock read function, thread-independent answer path, design decisions A and B); this sub-task is satisfied by the design amendment.
+  - [ ] 16.2 Write the tests first: recognizer ID+EN per intent (`stock_lookup`, `stock_low`, `price_lookup`, `bookings_today`; the trigger sentence "cek stock baju seragam putih LP hari ini tinggal berapa bro?" is an exact case); routing (recognized question in a specialist thread → answer, zero tasks; command → task; unrecognized question in Maestro → clarification, zero tasks; unrecognized command still a task); answer composition from seed facts (L = 27 per-size listing, SKU-exact, multi-variant, not found); no model call; Denana bookings by tenant business date; tenant isolation of answers.
+  - [ ] 16.3 Implement the core: registry, intent-based `routeChatMessage` for all threads, same-thread answer path (audited, messages recorded, no task), clarification fallback.
+  - [ ] 16.4 Implement the Retail intents (stock_lookup, stock_low, price_lookup) and the Services intent (bookings_today) in their application folders, registered at the pack composition point; bilingual strings in `src/i18n/strings.ts`.
+  - [ ] 16.5 Full battery green above baseline 784/2 unit + 24/8 e2e; live acceptance: trigger sentence in the Toko chat → per-size answer, no new task; "booking hari ini apa saja" in Denana → today's list; a real command still becomes a task; an out-of-intent question in Maestro → clarification.
+  - _Requirements: 4.2, 4.3 — design amendment #9_
 - [ ] 15. Final checkpoint — build complete
-  - [ ] 15.1 Ensure all tests pass and both proof applications run end to end from the live deployment. Hand over to the stage plan's polish/demo and submission stages (demo video and Devpost submission live in the stage plan, not in this task list).
+  - [-] 15.1 Ensure all tests pass and both proof applications run end to end from the live deployment. Hand over to the stage plan's polish/demo and submission stages (demo video and Devpost submission live in the stage plan, not in this task list).
   - [ ] 15.2 Eligibility Gate, part 2 — full audit (checklist `cek-gerbang-eligibility-kiroween-2026-11-23.md`, sections E–F): Elsa re-verifies from a fresh clone and the live deployment that `/.kiro` is complete at the repo root and not gitignored, the README runbook reproduces the demo, both application folders read as two distinct applications, all submission materials are in English, the judging-criteria evidence map (one page, five criteria) exists, and the demo-liveness plan runs to the end of the Judging Period (29 Jan 2027). This checkpoint may not be marked complete until every applicable checklist line is PASS; residual risks in section F are recorded as accepted, never as PASS.
 
 ---
@@ -274,6 +281,16 @@ Execution waves (each wave depends on every earlier wave completing; inside a wa
     },
     {
       "id": 14,
+      "tasks": [
+        "16.1",
+        "16.2",
+        "16.3",
+        "16.4",
+        "16.5"
+      ]
+    },
+    {
+      "id": 15,
       "tasks": [
         "15.1"
       ]
