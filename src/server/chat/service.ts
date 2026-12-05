@@ -2,7 +2,8 @@ import { AuthenticationError, resolveSession } from "../auth/service";
 import { callerFromAuth, withTenant, type Caller } from "../dal";
 import { NotFoundError } from "../dal/errors";
 import { InvalidMessageError, ensureThreadsTx, listMessagesTx, listThreadsTx, type ThreadRow } from "../threads";
-import { askMaestro, queryKnownAgentsTx } from "../maestro";
+import { queryKnownAgentsTx } from "../maestro";
+import { answerInThread, questionIntentsForPack } from "../questions";
 import { submitCommand } from "../runtime";
 import { gatewayForTenant, type ModelGateway } from "../gateway";
 import { getActivePlaybook } from "../playbook";
@@ -85,7 +86,8 @@ export type GatewayFactory = (tenantId: string) => Promise<ModelGateway>;
 export const defaultGatewayFactory: GatewayFactory = (tenantId) => gatewayForTenant(tenantId);
 /**
  * The owner sends a message in a thread. The route (see routing.ts) decides: a recognized question
- * is answered by the Maestro and creates no task; anything else is a command and creates a task.
+ * is answered in the same thread and creates no task; an unrecognized question in the Maestro thread
+ * gets a clarification and no task; anything else is a command and creates a task.
  */
 export async function sendChatMessage(
   token: unknown,
@@ -99,7 +101,7 @@ export async function sendChatMessage(
   const body = input.body;
   const { route, agent } = await withTenant(caller, async (tx) => {
     const thread = await tx.getById<ThreadRow>("threads", threadId); // another tenant's thread is invisible
-    const route = routeChatMessage({ threadAgent: thread.agent, body, agents: await queryKnownAgentsTx(tx) });
+    const route = routeChatMessage({ threadAgent: thread.agent, body, agents: await queryKnownAgentsTx(tx), packIntents: questionIntentsForPack(await getActivePack(tx)) });
     // A command in the Maestro thread that is about a pack specialist's work goes to that specialist.
     const agent =
       route === "command"
@@ -107,8 +109,8 @@ export async function sendChatMessage(
         : null;
     return { route, agent };
   });
-  if (route === "question") {
-    await askMaestro(caller, { threadId, body });
+  if (route !== "command") {
+    await answerInThread(caller, { threadId, body, clarify: route === "clarification" });
     return { route, threadId, task: null };
   }
   const result = await submitCommand(caller, await gatewayFor(caller.tenantId), { threadId, body, agent });

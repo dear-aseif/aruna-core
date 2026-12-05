@@ -67,7 +67,7 @@ export interface AskResult extends MaestroAnswer {
 }
 
 /** Expire overdue Pending Approval tasks first (task 4.3 lazy check), so answers reflect them. */
-async function applyLazyExpiry(caller: Caller): Promise<void> {
+export async function applyLazyExpiry(caller: Caller): Promise<void> {
   const pending = await withTenant(caller, (tx) => listTasksTx(tx, { status: "pending_approval", limit: 200 }));
   for (const t of pending) await readTask(caller, t.id);
 }
@@ -108,7 +108,7 @@ export async function composeAnswerTx(tx: TenantTx, question: string, lang?: Lan
 }
 
 /** Keep a reply inside the message limit by dropping whole trailing lines, never by cutting a fact. */
-function fitMessage(text: string, lang: Language): string {
+export function fitMessage(text: string, lang: Language): string {
   if (text.length <= MAX_MESSAGE_LENGTH) return text;
   const note = lang === "id" ? "\n(Daftar dipersingkat agar muat.)" : "\n(The list was shortened to fit.)";
   const lines = text.split("\n");

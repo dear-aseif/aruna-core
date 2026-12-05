@@ -1,38 +1,37 @@
 import type { TenantTx } from "../dal";
 import type { Language } from "../../i18n/strings";
-
 /**
- * TEST-FIRST STUB (task 16.2). Not the implementation: task 16.3 replaces this file with the real
- * registry (design §2.6 amendment #9, seam R5). It exists only so the 16.2 tests compile and fail
- * for the right reason ("not implemented") instead of failing on a missing module.
+ * The question-intent registry (task 16.3, design §2.6 amendment #9, R5). A pack registers the
+ * business-data questions it can answer; the core calls the active pack's recognizers and stays
+ * pack-blind. Same shape as `registerRoutineStep`: pack-scoped, ids unique, registration order kept.
  *
- * Assumed shape (the approved seam is `registerQuestionIntent({ pack, id, recognize, answer })`,
- * "shaped like registerRoutineStep"; the lookup mirrors `stepsForPack`):
- *   - `recognize(text)` is deterministic, pure and returns the intent's parameters, or null.
- *   - `answer(tx, params, ctx)` composes the reply text from facts read on the tenant transaction.
- *   - `questionIntentsForPack(pack)` returns the intents of one pack, in registration order.
+ *   - `recognize` is pure and deterministic (no model, no I/O): it returns a match value, or null.
+ *   - `answer` runs on the owner's tenant transaction and composes the reply from facts only,
+ *     in the tenant's language. It must write nothing.
  */
 export interface QuestionContext {
   language: Language;
   /** The Playbook timezone: "today" for the tenant is the date in this zone. */
   timezone: string;
-  /** The instant of the question (the business date is derived from it). */
+  /** The instant of the question, from database time (the business date is derived from it). */
   now: Date;
+  /** The owner's message as written. */
+  question: string;
 }
-export interface QuestionIntent<P = unknown> {
-  pack: string;
+export interface QuestionIntent<M = unknown> {
+  /** Unique across the registry; prefix with the pack id (e.g. "retail.stock_lookup"). */
   id: string;
-  recognize(text: string): P | null;
-  answer(tx: TenantTx, params: P, ctx: QuestionContext): Promise<string>;
+  /** The pack id whose tenants this intent applies to. */
+  pack: string;
+  recognize(text: string): M | null;
+  answer(tx: TenantTx, match: M, ctx: QuestionContext): Promise<string>;
 }
-
-const NOT_IMPLEMENTED = "not implemented: question intent registry (task 16.3)";
-
-export function registerQuestionIntent<P>(_intent: QuestionIntent<P>): void {
-  throw new Error(NOT_IMPLEMENTED);
+const intents = new Map<string, QuestionIntent>();
+export function registerQuestionIntent<M>(intent: QuestionIntent<M>): void {
+  if (intents.has(intent.id)) throw new Error(`question intent already registered: ${intent.id}`);
+  intents.set(intent.id, intent as unknown as QuestionIntent);
 }
-
-/** STUB: returns no intents until 16.3 / 16.4 land. */
-export function questionIntentsForPack(_pack: string): QuestionIntent[] {
-  return [];
+/** The intents that apply to a tenant of `pack`, in registration order. */
+export function questionIntentsForPack(pack: string): QuestionIntent[] {
+  return [...intents.values()].filter((i) => i.pack === pack);
 }

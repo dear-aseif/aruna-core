@@ -36,4 +36,5 @@ registerBookingApproval();
 registerRetailBriefingSection();
 // The Services briefing section (task 13.5): today's confirmed bookings and open booking requests, for Services tenants only.
 registerServicesBriefingSection();
+// Pack question intents (task 16.3 registry; 16.4 registers the Retail and Services intents here).
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";

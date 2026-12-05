@@ -1,20 +1,48 @@
 import { classifyQuestion } from "../maestro/answers";
 import type { KnownAgent } from "../maestro/queries";
 import { MAESTRO_AGENT, type SpecialistDefinition } from "../agents";
+import type { QuestionIntent } from "../questions/registry";
 /**
- * The chat routing rule (task 9.4, gate note 8.3). One explicit, deterministic rule decides what an
- * owner message is. No model takes part.
+ * The chat routing rule (task 9.4, gate note 8.3; intent-based in every thread since task 16.3,
+ * design §2.6 amendment #9). One explicit, deterministic rule decides what an owner message is.
+ * No model takes part.
  *
- *   - A message in the Maestro thread that the Maestro's question recognizer (Indonesian and
- *     English) recognizes goes to `askMaestro`: it is answered from live data and creates no task.
- *   - Every other message goes to `submitCommand`: it creates a task and is audited.
- *   - A message in a specialist thread is always a command: live-data answers are given in the
- *     Maestro thread only (askMaestro refuses any other thread).
+ *   1. A recognized intent decides first, whatever the sentence form and thread (Decision B): the
+ *      active pack's recognizers, then the core Maestro recognizer (`classifyQuestion`). The
+ *      message is answered in the same thread from live data and creates no task.
+ *   2. Otherwise, in the Maestro thread only, a question-shaped message (Decision A) gets a short
+ *      clarification reply and creates no task.
+ *   3. Everything else is a command: it creates a task and is audited.
  */
-export type ChatRoute = "question" | "command";
-export function routeChatMessage(input: { threadAgent: string; body: string; agents: readonly KnownAgent[] }): ChatRoute {
-  if (input.threadAgent !== MAESTRO_AGENT) return "command";
-  return classifyQuestion(input.body, input.agents).kind === "unsupported" ? "command" : "question";
+export type ChatRoute = "question" | "clarification" | "command";
+
+/** Decision A: ends with "?" or starts with an interrogative word. Anything else is a command. */
+const INTERROGATIVE_START = /^(apa|berapa|siapa|kapan|di\s+mana|bagaimana|apakah|what|how\s+many|when|where|who|which|is|are|do|can)(?![\p{L}\p{N}])/iu;
+export function isQuestionShaped(body: string): boolean {
+  const text = body.trim();
+  return text.endsWith("?") || INTERROGATIVE_START.test(text);
+}
+
+/** How a recognized question is answered: by one pack intent, or by the core Maestro answers. */
+export type QuestionResolution = { source: "pack"; intent: QuestionIntent; match: unknown } | { source: "core" };
+export function resolveQuestion(body: string, agents: readonly KnownAgent[], packIntents: readonly QuestionIntent[] = []): QuestionResolution | null {
+  for (const intent of packIntents) {
+    const match = intent.recognize(body);
+    if (match !== null) return { source: "pack", intent, match };
+  }
+  return classifyQuestion(body, agents).kind === "unsupported" ? null : { source: "core" };
+}
+
+export function routeChatMessage(input: {
+  threadAgent: string;
+  body: string;
+  agents: readonly KnownAgent[];
+  /** The active pack's intents (from `questionIntentsForPack`). Empty: core intents only. */
+  packIntents?: readonly QuestionIntent[];
+}): ChatRoute {
+  if (resolveQuestion(input.body, input.agents, input.packIntents) !== null) return "question";
+  if (input.threadAgent === MAESTRO_AGENT && isQuestionShaped(input.body)) return "clarification";
+  return "command";
 }
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

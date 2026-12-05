@@ -53,9 +53,19 @@ describe("routing rule (pure)", () => {
   ])("a command is not a question: %s", (text) => {
     expect(route(text)).toBe("command");
   });
-  it("a question in a specialist thread is a command: answers are given in the Maestro thread only", () => {
-    expect(route("What is waiting for my approval?", "booking")).toBe("command");
-    expect(route("Apa yang menunggu persetujuan saya?", "booking")).toBe("command");
+  it("a recognized question is answered in a specialist thread too (amendment #9, R1)", () => {
+    expect(route("What is waiting for my approval?", "booking")).toBe("question");
+    expect(route("Apa yang menunggu persetujuan saya?", "booking")).toBe("question");
+  });
+  it("an unrecognized question-shaped message: clarification in the Maestro thread only (R6, Decision A)", () => {
+    expect(route("Is the weather nice in Bima?")).toBe("clarification");
+    expect(route("bagaimana kabar toko hari ini")).toBe("clarification");
+    expect(route("Is the weather nice in Bima?", "booking")).toBe("command");
+  });
+  it("a pack intent decides first, whatever the sentence form (Decision B), and only in its own recognizer", () => {
+    const packIntents = [{ pack: "p", id: "p.x", recognize: (t: string) => (t.startsWith("cek ") ? { q: t } : null), answer: async () => "" }];
+    expect(routeChatMessage({ threadAgent: "booking", body: "cek stok", agents: AGENTS, packIntents })).toBe("question");
+    expect(routeChatMessage({ threadAgent: "booking", body: "cek stok" , agents: AGENTS })).toBe("command");
   });
 });
 // ---- routing through the real service: a question creates no task, a command does ----
