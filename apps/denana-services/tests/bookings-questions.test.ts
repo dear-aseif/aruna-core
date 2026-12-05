@@ -145,7 +145,8 @@ describe("bookings_today answers", () => {
     expect(messages.slice(-2).map((m) => m.sender)).toEqual(["owner", "agent"]);
     expect(asked.body).toBe(text);
     expect(asked.taskId).toBeNull();
-    expect(reply.senderName).toBe("Aruna");
+    // a specialist thread names its own agent (listMessagesTx); the Maestro thread names the assistant
+    expect(reply.senderName).toBe(agent === "maestro" ? "Aruna" : "Booking");
     expect(await taskCountOf(studioA.caller)).toBe(tasks);
     expect(await commandCountOf(studioA.caller)).toBe(commands);
     expect(fake.calls.length).toBe(modelCalls);

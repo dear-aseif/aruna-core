@@ -8,6 +8,8 @@ import { registerBookingDraft } from "../../../apps/denana-services/src/booking-
 import { lowStockStep } from "../../../apps/toko-seragam-retail/src/stock-routine";
 import { registerRetailBriefingSection } from "../../../apps/toko-seragam-retail/src/briefing-section";
 import { registerRetailFollowUp } from "../../../apps/toko-seragam-retail/src/followup";
+import { registerRetailQuestionIntents } from "../../../apps/toko-seragam-retail/src/questions";
+import { registerServicesQuestionIntents } from "../../../apps/denana-services/src/questions";
 import { registerRoutineStep, stepsForPack } from "../routines/registry";
 import { getPack, registerPack } from "./registry";
 
@@ -36,5 +38,7 @@ registerBookingApproval();
 registerRetailBriefingSection();
 // The Services briefing section (task 13.5): today's confirmed bookings and open booking requests, for Services tenants only.
 registerServicesBriefingSection();
-// Pack question intents (task 16.3 registry; 16.4 registers the Retail and Services intents here).
+// Pack question intents (task 16.3 registry; 16.4 intents): Retail stock and price questions, Services bookings today.
+registerRetailQuestionIntents();
+registerServicesQuestionIntents();
 export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";

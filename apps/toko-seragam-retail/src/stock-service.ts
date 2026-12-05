@@ -64,3 +64,26 @@ export async function addStock(tx: TenantTx, variantId: string, delta: number, s
   if (!row) throw new NotFoundError("variants");
   return setStock(tx, variantId, row.stock_qty + delta, source, extra);
 }
+
+/** One variant's current stock, with the product facts needed to name it. */
+export interface StockFact {
+  variantId: string;
+  sku: string;
+  productName: string;
+  size: string;
+  colour: string | null;
+  quantity: number;
+}
+/**
+ * The read path for stock facts (task 16.4, design amendment #9, R4). Every variant of the caller's
+ * tenant (row-level security scopes the query), ordered by product name, then SKU. Read only: it takes
+ * no lock and writes nothing. Question answers read stock only through this function.
+ */
+export async function readStockFacts(tx: TenantTx): Promise<StockFact[]> {
+  const rows = await tx.query<{ id: string; sku: string; size_label: string; colour: string | null; stock_qty: number; product_name: string }>(
+    `select v.id, v.sku, v.size_label, v.colour, v.stock_qty, p.name as product_name
+       from variants v join products p on p.id = v.product_id and p.tenant_id = v.tenant_id
+      order by p.name, v.sku`,
+  );
+  return rows.map((r) => ({ variantId: r.id, sku: r.sku, productName: r.product_name, size: r.size_label, colour: r.colour, quantity: r.stock_qty }));
+}

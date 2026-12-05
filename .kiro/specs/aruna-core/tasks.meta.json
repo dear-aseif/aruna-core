@@ -1044,6 +1044,57 @@
         "executionId": "28a6d853-28e4-4e6e-b174-9cfecefbcf74",
         "chatSessionId": "sess_0268a852-4fc2-4d81-9325-09114be2c895",
         "timestamp": 1796351971776
+      },
+      {
+        "executionId": "963186d0-d8a0-4f09-9fb2-009584076960",
+        "chatSessionId": "sess_b0b5e65b-ef57-4d28-9c0d-de0305a248b5",
+        "timestamp": 1796437006632
+      }
+    ],
+    "16.2 Write the tests first: recognizer ID+EN per intent (`stock_lookup`, `stock_low`, `price_lookup`, `bookings_today`; the trigger sentence \"cek stock baju seragam putih LP hari ini tinggal berapa bro?\" is an exact case); routing (recognized question in a specialist thread → answer, zero tasks; command → task; unrecognized question in Maestro → clarification, zero tasks; unrecognized command still a task); answer composition from seed facts (L = 27 per-size listing, SKU-exact, multi-variant, not found); no model call; Denana bookings by tenant business date; tenant isolation of answers.": [
+      {
+        "executionId": "963186d0-d8a0-4f09-9fb2-009584076960",
+        "chatSessionId": "sess_b0b5e65b-ef57-4d28-9c0d-de0305a248b5",
+        "timestamp": 1796437006709
+      },
+      {
+        "executionId": "963186d0-d8a0-4f09-9fb2-009584076960",
+        "chatSessionId": "sess_b0b5e65b-ef57-4d28-9c0d-de0305a248b5",
+        "timestamp": 1796438777764
+      },
+      {
+        "executionId": "a6647d2d-33cf-46f9-be28-c056cf627983",
+        "chatSessionId": "sess_b0b5e65b-ef57-4d28-9c0d-de0305a248b5",
+        "timestamp": 1796439402687
+      },
+      {
+        "executionId": "a6647d2d-33cf-46f9-be28-c056cf627983",
+        "chatSessionId": "sess_b0b5e65b-ef57-4d28-9c0d-de0305a248b5",
+        "timestamp": 1796439987196
+      }
+    ],
+    "16.3 Implement the core: registry, intent-based `routeChatMessage` for all threads, same-thread answer path (audited, messages recorded, no task), clarification fallback.": [
+      {
+        "executionId": "889ae382-b227-4db5-bb1a-fe14f25dc13c",
+        "chatSessionId": "sess_0ae5ddd9-bd26-4506-a9d2-106b7f1e8e80",
+        "timestamp": 1796441754865
+      },
+      {
+        "executionId": "889ae382-b227-4db5-bb1a-fe14f25dc13c",
+        "chatSessionId": "sess_0ae5ddd9-bd26-4506-a9d2-106b7f1e8e80",
+        "timestamp": 1796443333101
+      }
+    ],
+    "16.4 Implement the Retail intents (stock_lookup, stock_low, price_lookup) and the Services intent (bookings_today) in their application folders, registered at the pack composition point; bilingual strings in `src/i18n/strings.ts`.": [
+      {
+        "executionId": "1208c5ac-ff66-493c-980e-669c9a5b7d86",
+        "chatSessionId": "sess_766a4f67-bfd1-446f-be82-5f63dd8cf2fb",
+        "timestamp": 1796445618757
+      },
+      {
+        "executionId": "1208c5ac-ff66-493c-980e-669c9a5b7d86",
+        "chatSessionId": "sess_766a4f67-bfd1-446f-be82-5f63dd8cf2fb",
+        "timestamp": 1796447381954
       }
     ]
   }

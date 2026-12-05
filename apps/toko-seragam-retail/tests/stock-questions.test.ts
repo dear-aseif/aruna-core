@@ -35,7 +35,7 @@ const TRIGGER = "cek stock baju seragam putih LP hari ini tinggal berapa bro?";
 
 describe("Retail question intents are registered, pack-scoped", () => {
   it("the Retail pack registers exactly stock_lookup, stock_low and price_lookup", () => {
-    expect(retailIntents().map((i) => i.id).sort()).toEqual(["price_lookup", "stock_low", "stock_lookup"]);
+    expect(retailIntents().map((i) => i.id).sort()).toEqual(["price_lookup", "stock_lookup", "stock_low"]);
     expect(retailIntents().every((i) => i.pack === "retail")).toBe(true);
   });
 });
@@ -137,7 +137,8 @@ describe("stock_lookup answers", () => {
     expect(asked.body).toBe(TRIGGER);
     expect(asked.taskId).toBeNull();
     expect(reply.taskId).toBeNull();
-    expect(reply.senderName).toBe("Aruna");
+    // a specialist thread names its own agent (listMessagesTx); the Maestro thread names the assistant
+    expect(reply.senderName).toBe(agent === "maestro" ? "Aruna" : "Stock");
     // R7 / R4: no task, no command audit entry, no model call, not even a gateway built
     expect(await taskCountOf(shopA.caller)).toBe(tasks);
     expect(await commandCountOf(shopA.caller)).toBe(commands);
