@@ -1096,6 +1096,25 @@
         "chatSessionId": "sess_766a4f67-bfd1-446f-be82-5f63dd8cf2fb",
         "timestamp": 1796447381954
       }
+    ],
+    "16.5 Full battery green above baseline 784/2 unit + 24/8 e2e; live acceptance: trigger sentence in the Toko chat → per-size answer, no new task; \"booking hari ini apa saja\" in Denana → today's list; a real command still becomes a task; an out-of-intent question in Maestro → clarification.": [
+      {
+        "executionId": "d7e58bb0-a436-4db5-b265-45e094ecf5d1",
+        "chatSessionId": "sess_bc6d4096-383e-440f-a198-127bb0f7107d",
+        "timestamp": 1796448731584
+      },
+      {
+        "executionId": "d7e58bb0-a436-4db5-b265-45e094ecf5d1",
+        "chatSessionId": "sess_bc6d4096-383e-440f-a198-127bb0f7107d",
+        "timestamp": 1796461453874
+      }
+    ],
+    "16. Maestro answers business-data questions (design amendment #9, founder-approved 5 Dec 2026)": [
+      {
+        "executionId": "d7e58bb0-a436-4db5-b265-45e094ecf5d1",
+        "chatSessionId": "sess_bc6d4096-383e-440f-a198-127bb0f7107d",
+        "timestamp": 1796461453950
+      }
     ]
   }
 }

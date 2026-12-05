@@ -27,6 +27,9 @@ export interface QuestionTenant {
   id: string;
   token: string;
   caller: Caller;
+  /** The owner's synthetic sign-in, for browser tests (task 16.5). Never written to a file. */
+  email: string;
+  password: string;
 }
 
 const sys = (tenantId: string, run: string): Caller => ({ tenantId, actor: "system", actorId: `question-fixture-${run}` });
@@ -53,7 +56,7 @@ export async function seedQuestionShop(input: { tenantId: string; run: string; l
     { root },
   );
   const token = (await signInWithPassword(email, seeded.credential!.password))!.sessionToken;
-  return { id: input.tenantId, token, caller: owner(input.tenantId, input.run) };
+  return { id: input.tenantId, token, caller: owner(input.tenantId, input.run), email, password: seeded.credential!.password };
 }
 
 /** A Services tenant (Denana Playbook, treatments loaded). */
@@ -69,7 +72,7 @@ export async function seedQuestionStudio(input: { tenantId: string; run: string;
     slug: `q-${input.label}-${input.run}`,
   });
   const token = (await signInWithPassword(email, seeded.credential!.password))!.sessionToken;
-  return { id: input.tenantId, token, caller: owner(input.tenantId, input.run) };
+  return { id: input.tenantId, token, caller: owner(input.tenantId, input.run), email, password: seeded.credential!.password };
 }
 
 export const systemCaller = sys;
