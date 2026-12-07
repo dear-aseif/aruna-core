@@ -5,7 +5,7 @@
 **Project:** Aruna Core — one AI agent skeleton for small businesses, proven by two applications
 **Competition:** Kiroween 2026 (Devpost) · Category: **Skeleton Crew** · Bonus claimed: Best Startup Project
 **Status:** APPROVED v1.2 — Gate 3 PASSED 19 Nov 2026 (founder verdict: PASS all). Amended 19 Nov 2026 to v1.1 following the GPT-6.1 Sol spec-review evaluation (founder PASS on the amendment list); status remains APPROVED (Gate 3). Amended 23 Nov 2026 to v1.2: the Kiroween Eligibility Gate (founder PASS 23 Nov 2026, after a full read of the Official Rules) — application-folder structure for the two Skeleton Crew applications (tasks 12.1/13.1), an early deployment smoke and eligibility check at Checkpoint 11 (tasks 11.2/11.3), a full eligibility audit at Checkpoint 15 (task 15.2), and the parallel submission-assets workstream (see Notes). The governing checklist is `cek-gerbang-eligibility-kiroween-2026-11-23.md`. Spec phase S0 complete: requirements, design, and tasks are all locked; `requirements.md` remains frozen and is never amended.
-**Companion documents:** `requirements.md` (Gate 1: PASSED) · `design.md` v1.4 (Gate 2: PASSED)
+**Companion documents:** `requirements.md` (Gate 1: PASSED) · `design.md` v1.6 (Gate 2: PASSED; amendments #9 and #31 founder-approved)
 
 Build order follows the stage plan: **core foundation → Retail Pack (Toko Seragam) → Services Pack (Denana) → deployment**. The Retail Pack is built before the Services Pack because its input data is already complete, while Denana's final configuration depends on the pending discovery session (results due by 22 Nov 2026; see task 13.1).
 
@@ -119,6 +119,13 @@ All build sessions run under one Kiro sign-in (Google sign-in, 4,000 Kiroween cr
   - [x] 16.4 Implement the Retail intents (stock_lookup, stock_low, price_lookup) and the Services intent (bookings_today) in their application folders, registered at the pack composition point; bilingual strings in `src/i18n/strings.ts`.
   - [x] 16.5 Full battery green above baseline 784/2 unit + 24/8 e2e; live acceptance: trigger sentence in the Toko chat → per-size answer, no new task; "booking hari ini apa saja" in Denana → today's list; a real command still becomes a task; an out-of-intent question in Maestro → clarification.
   - _Requirements: 4.2, 4.3 — design amendment #9_
+- [ ] 17. Question translator layer (design amendment #31, founder-approved 7 Dec 2026)
+  - [ ] 17.1 Write the tests first: a translation table of about 30 questions per pack mapped to the expected intent and parameters (including stock and price paraphrases in Toko, and in Denana "siapa aja yang booking pekan ini?", "booking besok apa saja", "bulan ini ada booking apa"); `bookings_range` tests (period to date range from the tenant business date, week = Monday to Sunday, the answer header shows the range); a "not implemented" translator stub, so the acceptance battery fails by design until 17.2 and 17.3.
+  - [ ] 17.2 Implement the translator core: `translateQuestion` through `gatewayForTenant` (routine association `question.translate`, per-call timeout, failure ends in clarification); strict JSON validation against the registered intents and their parameter schema; wire it after deterministic resolution fails and before clarification, Maestro thread only; add a one-line bilingual description per intent to the registry (new additive field).
+  - [ ] 17.3 Implement the Services intent `bookings_range` (parameter `period`: today, tomorrow, this_week, this_month): deterministic answer from the booking query plus the range header; `bookings_today` is not changed.
+  - [ ] 17.4 Full battery green above baseline 884/2 unit + 29/8 e2e (cron-pause ritual: the session asks Elsa for the "cron sudah dijeda" word before the full suite); live acceptance in the real chat ("siapa aja yang booking pekan ini?" in Denana, "booking besok apa saja", one stock paraphrase in Toko); deploy by the standard procedure plus the `question.answered` audit evidence. The deploy is Elsa's part.
+  - Session rules: one commit per sub-task, push, report the head, stop. Amazon Bedrock Service models only; the Edition is forbidden. A misclassification ends in clarification: never answer from the wrong data, never create a task from a question.
+  - _Requirements: 4.2, 4.3 — design amendment #31_
 - [ ] 15. Final checkpoint — build complete
   - [ ] 15.1 Ensure all tests pass and both proof applications run end to end from the live deployment. Hand over to the stage plan's polish/demo and submission stages (demo video and Devpost submission live in the stage plan, not in this task list).
   - [ ] 15.2 Eligibility Gate, part 2 — full audit (checklist `cek-gerbang-eligibility-kiroween-2026-11-23.md`, sections E–F): Elsa re-verifies from a fresh clone and the live deployment that `/.kiro` is complete at the repo root and not gitignored, the README runbook reproduces the demo, both application folders read as two distinct applications, all submission materials are in English, the judging-criteria evidence map (one page, five criteria) exists, and the demo-liveness plan runs to the end of the Judging Period (29 Jan 2027). This checkpoint may not be marked complete until every applicable checklist line is PASS; residual risks in section F are recorded as accepted, never as PASS.
@@ -291,6 +298,15 @@ Execution waves (each wave depends on every earlier wave completing; inside a wa
     },
     {
       "id": 15,
+      "tasks": [
+        "17.1",
+        "17.2",
+        "17.3",
+        "17.4"
+      ]
+    },
+    {
+      "id": 16,
       "tasks": [
         "15.1"
       ]
