@@ -4,6 +4,7 @@ import { questionIntentsForPack, registerQuestionIntent, type QuestionContext } 
 import { translate, type StringKey } from "@/i18n/strings";
 import { OPEN_REQUEST_STATUSES } from "./briefing-section";
 import { BOOKING_REQUEST_KIND } from "./booking-limits";
+import { bookingsRangeIntent } from "./bookings-range";
 
 /**
  * The Services question intent bookings_today (task 16.4, design §2.6 amendment #9, R2). Recognition
@@ -80,4 +81,5 @@ export const bookingsTodayIntent = {
 /** Registers the Services intent with the question registry (idempotent). Called from the pack composition point. */
 export function registerServicesQuestionIntents(): void {
   if (!questionIntentsForPack(SERVICES_PACK).some((i) => i.id === bookingsTodayIntent.id)) registerQuestionIntent(bookingsTodayIntent);
+  if (!questionIntentsForPack(SERVICES_PACK).some((i) => i.id === bookingsRangeIntent.id)) registerQuestionIntent(bookingsRangeIntent);
 }

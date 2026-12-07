@@ -29,8 +29,8 @@ const servicesIntents = () => questionIntentsForPack("services");
 const recognizedBy = (text: string) => servicesIntents().filter((i) => i.recognize(text) !== null).map((i) => i.id);
 
 describe("bookings_today is registered for the Services pack only", () => {
-  it("the Services pack registers exactly bookings_today", () => {
-    expect(servicesIntents().map((i) => i.id)).toEqual(["bookings_today"]);
+  it("the Services pack registers bookings_today and bookings_range", () => {
+    expect(servicesIntents().map((i) => i.id)).toEqual(["bookings_today", "bookings_range"]);
     expect(servicesIntents().every((i) => i.pack === "services")).toBe(true);
   });
 });
