@@ -9,10 +9,12 @@ import { createFakeAdapter } from "./fake-adapter";
  */
 export type Row = [question: string, expected: TranslationResult];
 export const TENANT_ID = "00000000-0000-4000-8000-000000000017";
+/** Test tenant is synthetic and has no row, so the audit sink is replaced (accounting itself is covered by the gateway tests). */
+export const NO_ACCOUNTING = { accounting: { recordAttempt: async () => {}, recordOutcome: async () => {} } };
 export const THRESHOLD = 0.9;
 export async function translateWithFake(pack: string, question: string, modelText: string): Promise<TranslationResult> {
   const fake = createFakeAdapter({ kind: "success", text: modelText });
-  return translateQuestion({ question, pack, tenantId: TENANT_ID, gateway: createModelGateway(fake) });
+  return translateQuestion({ question, pack, tenantId: TENANT_ID, gateway: createModelGateway(fake, NO_ACCOUNTING) });
 }
 /** Runs the table and returns the share of rows where intent and params both match. */
 export async function runBattery(pack: string, rows: Row[]): Promise<{ rate: number; wrong: string[] }> {

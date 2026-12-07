@@ -23,6 +23,16 @@ export interface QuestionIntent<M = unknown> {
   id: string;
   /** The pack id whose tenants this intent applies to. */
   pack: string;
+  /**
+   * One-line bilingual description for the question translator (amendment #31, T2). Additive and
+   * optional: an intent without one is never offered to the translator.
+   */
+  description?: { en: string; id: string };
+  /**
+   * Closed parameter enum for the translator (T2, T4). Absent: the intent takes the match its
+   * `answer()` already accepts, `{ text: <the owner's message> }`.
+   */
+  params?: { name: string; values: readonly string[] };
   recognize(text: string): M | null;
   answer(tx: TenantTx, match: M, ctx: QuestionContext): Promise<string>;
 }

@@ -107,6 +107,7 @@ const grouped = (n: number, lang: Language) => String(n).replace(/\B(?=(\d{3})+(
 export const stockLookupIntent = {
   pack: RETAIL_PACK,
   id: "stock_lookup",
+  description: { en: "How many units of a product (by size) are in stock.", id: "Berapa stok sebuah produk (per ukuran) yang ada." },
   recognize: recognizeStockLookup,
   async answer(tx: TenantTx, match: Query, ctx: QuestionContext): Promise<string> {
     const found = matchVariants(match.text, await loadCatalog(tx));
@@ -118,6 +119,7 @@ export const stockLookupIntent = {
 export const stockLowIntent = {
   pack: RETAIL_PACK,
   id: "stock_low",
+  description: { en: "Which products are low on stock.", id: "Produk mana yang stoknya menipis." },
   recognize: recognizeStockLow,
   async answer(tx: TenantTx, _match: Query, ctx: QuestionContext): Promise<string> {
     const c = await loadCatalog(tx);
@@ -132,6 +134,7 @@ export const stockLowIntent = {
 export const priceLookupIntent = {
   pack: RETAIL_PACK,
   id: "price_lookup",
+  description: { en: "The selling price of a product.", id: "Harga jual sebuah produk." },
   recognize: recognizePriceLookup,
   async answer(tx: TenantTx, match: Query, ctx: QuestionContext): Promise<string> {
     const c = await loadCatalog(tx);

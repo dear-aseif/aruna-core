@@ -3,7 +3,7 @@ import "@/server/packs";
 import { createModelGateway } from "@/server/gateway";
 import { translateQuestion } from "@/server/questions/translator";
 import { createFakeAdapter } from "../support/fake-adapter";
-import { TENANT_ID, translateWithFake } from "../support/translation-battery";
+import { NO_ACCOUNTING, TENANT_ID, translateWithFake } from "../support/translation-battery";
 // Task 17.1 (design amendment #31, T2, T3, T6): the translator contract, against the test-only fake adapter.
 // Written BEFORE the implementation (17.2): expected to fail until then.
 const ask = (pack: string, modelText: string) => translateWithFake(pack, "stok kemeja putih M tinggal berapa pak", modelText);
@@ -44,13 +44,14 @@ describe("translateQuestion: strict output validation (T3)", () => {
 describe("translateQuestion: gateway use (T2, T6, T7, T8)", () => {
   it("makes exactly one call, under the routine association question.translate", async () => {
     const fake = createFakeAdapter({ kind: "success", text: JSON.stringify({ intent: null }) });
-    await translateQuestion({ question: "apa kabar", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake) });
+    await translateQuestion({ question: "apa kabar", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake, NO_ACCOUNTING) });
     expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0].association).toEqual({ kind: "routine", routineContext: "question.translate" });
   });
   it("sends the message and the registered intents of the pack only, with no tenant data", async () => {
     const fake = createFakeAdapter({ kind: "success", text: JSON.stringify({ intent: null }) });
-    await translateQuestion({ question: "apa kabar", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake) });
-    const sent = JSON.stringify(fake.calls[0]);
+    await translateQuestion({ question: "apa kabar", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake, NO_ACCOUNTING) });
+    const sent = JSON.stringify({ system: fake.calls[0].system, messages: fake.calls[0].messages }); // the prompt; tenantId travels only as the gateway's own field
     expect(sent).toContain("apa kabar");
     for (const id of ["retail.stock_lookup", "retail.stock_low", "retail.price_lookup"]) expect(sent).toContain(id);
     expect(sent).not.toContain("services.");
@@ -58,11 +59,11 @@ describe("translateQuestion: gateway use (T2, T6, T7, T8)", () => {
   });
   it("a provider failure ends in {intent: null}", async () => {
     const fake = createFakeAdapter({ kind: "provider_error", message: "boom" });
-    expect(await translateQuestion({ question: "stok?", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake) })).toEqual({ intent: null });
+    expect(await translateQuestion({ question: "stok?", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake, NO_ACCOUNTING) })).toEqual({ intent: null });
   });
   it("a call that exceeds the timeout ends in {intent: null}", async () => {
     const fake = createFakeAdapter({ kind: "hang" });
-    const out = await translateQuestion({ question: "stok?", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake), timeoutMs: 50 });
+    const out = await translateQuestion({ question: "stok?", pack: "retail", tenantId: TENANT_ID, gateway: createModelGateway(fake, NO_ACCOUNTING), timeoutMs: 50 });
     expect(out).toEqual({ intent: null });
   });
 });

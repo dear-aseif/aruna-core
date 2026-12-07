@@ -6,6 +6,7 @@ import { postMessageTx, type ThreadRow } from "../threads";
 import { applyLazyExpiry, composeAnswerTx, fitMessage, queryKnownAgentsTx, QuestionNotPermittedError } from "../maestro";
 import { resolveQuestion } from "../chat/routing";
 import { questionIntentsForPack } from "./registry";
+import { matchFromTranslation, type TranslationResult } from "./translator";
 import { translate } from "../../i18n/strings";
 
 /**
@@ -25,7 +26,7 @@ export interface InThreadAnswer {
   text: string;
 }
 
-export async function answerInThread(caller: Caller, input: { threadId: string; body: string; clarify?: boolean }): Promise<InThreadAnswer> {
+export async function answerInThread(caller: Caller, input: { threadId: string; body: string; clarify?: boolean; translation?: TranslationResult }): Promise<InThreadAnswer> {
   if (caller.actor !== "owner") throw new QuestionNotPermittedError(caller.actor);
   await applyLazyExpiry(caller);
   return withTenant(caller, async (tx) => {
@@ -34,6 +35,8 @@ export async function answerInThread(caller: Caller, input: { threadId: string; 
     const language = await getUiLanguage(tx);
     const question = await postMessageTx(tx, { threadId: thread.id, sender: "owner", body: input.body });
     const resolved = resolveQuestion(question.body, await queryKnownAgentsTx(tx), questionIntentsForPack(await getActivePack(tx)));
+    // A translated question (amendment #31): re-validated here against the registry; it never creates a task.
+    const translated = !resolved && input.translation ? matchFromTranslation(await getActivePack(tx), input.translation, question.body) : null;
     let kind: InThreadAnswer["kind"];
     let intent: string;
     let text: string;
@@ -43,6 +46,12 @@ export async function answerInThread(caller: Caller, input: { threadId: string; 
       const timezone = (await getActivePlaybook(tx)).business.timezone;
       const now = (await tx.maybeOne<{ now: Date }>("select now() as now"))!.now;
       text = await resolved.intent.answer(tx, resolved.match, { language, timezone, now, question: question.body });
+    } else if (translated) {
+      kind = "pack";
+      intent = translated.intent.id;
+      const timezone = (await getActivePlaybook(tx)).business.timezone;
+      const now = (await tx.maybeOne<{ now: Date }>("select now() as now"))!.now;
+      text = await translated.intent.answer(tx, translated.match, { language, timezone, now, question: question.body });
     } else if (resolved) {
       const answer = await composeAnswerTx(tx, question.body, language);
       kind = "core";
@@ -56,7 +65,7 @@ export async function answerInThread(caller: Caller, input: { threadId: string; 
       throw new Error("no question intent recognizes this message"); // callers route only recognized or clarifiable messages here
     }
     const reply = await postMessageTx(tx, { threadId: thread.id, sender: "agent", body: fitMessage(text, language) });
-    await tx.audit(QUESTION_AUDIT_TYPE, { intent, kind, thread_agent: thread.agent, question_message_id: question.id, answer_message_id: reply.id }, null);
+    await tx.audit(QUESTION_AUDIT_TYPE, { intent, kind, thread_agent: thread.agent, ...(translated ? { translated: true } : {}), question_message_id: question.id, answer_message_id: reply.id }, null);
     return { threadId: thread.id, kind, intent, questionMessageId: question.id, answerMessageId: reply.id, text };
   });
 }

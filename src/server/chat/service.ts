@@ -3,7 +3,7 @@ import { callerFromAuth, withTenant, type Caller } from "../dal";
 import { NotFoundError } from "../dal/errors";
 import { InvalidMessageError, ensureThreadsTx, listMessagesTx, listThreadsTx, type ThreadRow } from "../threads";
 import { queryKnownAgentsTx } from "../maestro";
-import { answerInThread, questionIntentsForPack } from "../questions";
+import { answerInThread, questionIntentsForPack, translateQuestion, type TranslationResult } from "../questions";
 import { submitCommand } from "../runtime";
 import { gatewayForTenant, type ModelGateway } from "../gateway";
 import { getActivePlaybook } from "../playbook";
@@ -99,7 +99,7 @@ export async function sendChatMessage(
   if (typeof input.threadId !== "string") throw new NotFoundError("threads");
   const threadId = input.threadId;
   const body = input.body;
-  const { route, agent } = await withTenant(caller, async (tx) => {
+  const { route, agent, pack } = await withTenant(caller, async (tx) => {
     const thread = await tx.getById<ThreadRow>("threads", threadId); // another tenant's thread is invisible
     const route = routeChatMessage({ threadAgent: thread.agent, body, agents: await queryKnownAgentsTx(tx), packIntents: questionIntentsForPack(await getActivePack(tx)) });
     // A command in the Maestro thread that is about a pack specialist's work goes to that specialist.
@@ -107,11 +107,20 @@ export async function sendChatMessage(
       route === "command"
         ? specialistForCommand({ threadAgent: thread.agent, body, specialists: listSpecialistsForPack(await getActivePack(tx)) })
         : null;
-    return { route, agent };
+    return { route, agent, pack: await getActivePack(tx) };
   });
   if (route !== "command") {
-    await answerInThread(caller, { threadId, body, clarify: route === "clarification" });
-    return { route, threadId, task: null };
+    // Maestro thread, nothing recognized: one translator call (amendment #31). Any failure ends in clarification.
+    let translation: TranslationResult | undefined;
+    if (route === "clarification") {
+      try {
+        translation = await translateQuestion({ question: body, pack, tenantId: caller.tenantId, gateway: await gatewayFor(caller.tenantId) });
+      } catch {
+        translation = undefined;
+      }
+    }
+    const answered = await answerInThread(caller, { threadId, body, clarify: route === "clarification", translation });
+    return { route: answered.kind === "clarification" ? "clarification" : "question", threadId, task: null };
   }
   const result = await submitCommand(caller, await gatewayFor(caller.tenantId), { threadId, body, agent });
   return { route, threadId, task: { id: result.task.id, status: result.task.status } };

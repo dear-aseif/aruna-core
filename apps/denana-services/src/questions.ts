@@ -46,6 +46,7 @@ const t = (lang: QuestionContext["language"], key: string, values: Record<string
 export const bookingsTodayIntent = {
   pack: SERVICES_PACK,
   id: "bookings_today",
+  description: { en: "Today's bookings and pending booking requests.", id: "Booking dan permintaan booking hari ini." },
   recognize: recognizeBookingsToday,
   async answer(tx: TenantTx, _match: Query, ctx: QuestionContext): Promise<string> {
     const businessDate = (await tx.maybeOne<{ d: string }>("select (($1::timestamptz) at time zone $2)::date::text as d", [ctx.now, ctx.timezone]))!.d;

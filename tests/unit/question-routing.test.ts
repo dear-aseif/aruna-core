@@ -169,8 +169,8 @@ describe("clarification fallback (R6, Decision A): Maestro thread only, no task"
     expect(o.result.task).toBeNull();
     expect(o.newTasks).toBe(0);
     expect(o.newCommands).toBe(0);
-    expect(o.modelCalls).toBe(0);
-    expect(o.gatewaysBuilt).toBe(0);
+    expect(o.modelCalls).toBe(1); // amendment #31 (T1): one translator call, and it did not match
+    expect(o.gatewaysBuilt).toBe(1);
     expect(o.messages.slice(-2).map((m) => m.sender)).toEqual(["owner", "agent"]);
     expect(o.asked.body).toBe(text);
     expect(o.asked.taskId).toBeNull();
@@ -189,6 +189,41 @@ describe("clarification fallback (R6, Decision A): Maestro thread only, no task"
   });
 });
 
+describe("question translator (design amendment #31, T1, T3, T7, T10)", () => {
+  // A paraphrase no deterministic recognizer matches, so before #31 it ended in clarification.
+  const PARAPHRASE = "baju seragam putih LP ukuran L masih ada berapa ya?";
+  const translatorFake = createFakeAdapter({ kind: "success", text: JSON.stringify({ intent: "retail.stock_lookup", params: { text: "ignored model text" } }) });
+  const translatorFor: GatewayFactory = async () => createModelGateway(translatorFake);
+  it("Maestro thread: a missed question is translated by one call and answered from live data, no task", async () => {
+    const tasks = await taskCountOf(shop.caller);
+    const calls = translatorFake.calls.length;
+    const r = await ask(shop, "maestro", PARAPHRASE, translatorFor);
+    expect(r.result).toMatchObject({ route: "question", task: null });
+    expect(translatorFake.calls.length - calls).toBe(1);
+    expect(translatorFake.calls.at(-1)!.association).toEqual({ kind: "routine", routineContext: "question.translate" });
+    expect(await taskCountOf(shop.caller)).toBe(tasks);
+    expect(r.reply.body).toMatch(/BSP-LP-L/); // the answer matched the owner's own words, not the model's text
+  });
+  it("Maestro thread: an invalid translation ends in clarification, never in an answer", async () => {
+    translatorFake.program({ kind: "success", text: JSON.stringify({ intent: "services.bookings_today", params: { text: PARAPHRASE } }) });
+    const r = await ask(shop, "maestro", PARAPHRASE, translatorFor);
+    expect(r.result).toMatchObject({ route: "clarification", task: null });
+    expect(r.reply.body).not.toMatch(/BSP-/);
+  });
+  it("Maestro thread: a provider failure ends in clarification", async () => {
+    translatorFake.program({ kind: "provider_error" });
+    const r = await ask(shop, "maestro", PARAPHRASE, translatorFor);
+    expect(r.result).toMatchObject({ route: "clarification", task: null });
+  });
+  it("specialist thread: the translator is never called (T10)", async () => {
+    translatorFake.program({ kind: "success", text: JSON.stringify({ intent: "retail.stock_lookup", params: { text: PARAPHRASE } }) });
+    const calls = translatorFake.calls.length;
+    const r = await ask(shop, "stock", PARAPHRASE, translatorFor);
+    expect(r.result.route).toBe("command");
+    const translateCalls = translatorFake.calls.slice(calls).filter((c) => c.association.kind === "routine" && c.association.routineContext === "question.translate");
+    expect(translateCalls).toHaveLength(0); // the command's own draft call is task-associated
+  });
+});
 describe("pack scoping and tenant isolation of routing (R5)", () => {
   it("a Services tenant does not get Retail answers: the stock question gets a clarification, never stock figures", async () => {
     const o = await observe(studio, "maestro", TRIGGER);
