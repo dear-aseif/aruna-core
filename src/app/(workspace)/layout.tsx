@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { WorkspaceShell } from "@/components/workspace-shell";
 import { DEFAULT_LANGUAGE, translate } from "@/i18n/strings";
 import { signOut } from "@/server/auth/authjs";
-import { AuthenticationError } from "@/server/auth";
+import { AuthenticationError, resolveAccountSession } from "@/server/auth";
 import { loadShell, ShellForbiddenError } from "@/server/workspace";
 import { readSessionToken } from "@/server/workspace/session-cookie";
 
@@ -13,7 +13,11 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   try {
     shell = await loadShell(await readSessionToken());
   } catch (e) {
-    if (e instanceof AuthenticationError || e instanceof ShellForbiddenError) redirect("/sign-in");
+    if (e instanceof AuthenticationError) {
+      // An account without a tenant goes to the setup thread (amendment #32 S1); anyone else to sign-in.
+      redirect((await resolveAccountSession(await readSessionToken())) ? "/setup" : "/sign-in");
+    }
+    if (e instanceof ShellForbiddenError) redirect("/sign-in");
     throw e;
   }
   if (!shell) {

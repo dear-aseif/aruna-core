@@ -2,11 +2,15 @@ import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/button";
 import { signIn } from "@/server/auth/authjs";
+import { resolveAccountSession } from "@/server/auth/service";
+import { readSessionToken } from "@/server/workspace/session-cookie";
 
 export const metadata = { title: "Sign in" };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
+  // A tenant-less account that is already signed in goes to the setup thread (amendment #32 S1).
+  if (!error && (await resolveAccountSession(await readSessionToken()))) redirect("/setup");
   async function login(form: FormData) {
     "use server";
     try {

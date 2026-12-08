@@ -105,3 +105,12 @@ Playwright spec (task 9.1: `npm run proof:render`).
 | `FormField`, `FormSelect`, `FormTextArea` | `form-field.tsx` | Labelled form controls at the shared tap size (input, select, textarea). |
 
 Services screens live in `apps/denana-services/src/components/`: `BookingsView` (frame 11: today's confirmed bookings, pending requests, "simulate request" panel), `BookingRequestForm` (the one request form, used by the simulate panel and the public page), `IntakePage` (public page, rendered in the tenant's `ui_language`). Routes stay thin: `/intake/[slug]` (public page), `/api/intake/[slug]` (public GET page data, POST submission), `/api/workspace/services/{simulate,bookings}`; the intake contract is enforced in `apps/denana-services/src/intake.ts`. Render proof: `npm run proof:render:services` writes `docs/render-proof/13.2/`.
+
+## Catalogue (task 18.2, setup thread: tenant born from chat)
+
+| Component | File | Purpose |
+|---|---|---|
+| `SetupView` | `setup-view.tsx` | The pre-tenant setup thread (`/setup`): the machine's current reply plus the answer box; posts to `POST /api/setup/messages`. All state stays on the server. |
+| `SetupReplyView` | `setup-reply.tsx` | Renders one machine reply (question, invalid answer, problem fields, draft summary, activated). Question and reason texts come from the strings table by key (`setup.q.<question id>`, `setup.invalid.*`). |
+
+Server side: `src/server/setup/` (`machine.ts` the pure deterministic machine, `service.ts` stored state in `setup_drafts` and the birth, `questions.ts` the minimal per-pack question source that task 18.3 replaces with pack setup fragments), `src/server/dal/account.ts` (`withAccount`: the account-scoped, pre-tenant path), `resolveAccountSession` / `signInAny` in `src/server/auth/service.ts`. A signed-in account without a tenant is sent to `/setup` by the workspace layout and the sign-in page; an account with a tenant is sent from `/setup` to `/board`. The setup page has no tenant language yet, so it follows the browser's `Accept-Language` (EN default, ID when asked).

@@ -1,5 +1,7 @@
 export {
   signInWithPassword,
+  signInAny,
+  resolveAccountSession,
   resolveSession,
   revokeSession,
   withAuthenticatedTenant,
@@ -7,5 +9,7 @@ export {
   SESSION_TTL_SECONDS,
   type AuthContext,
   type SignInResult,
+  type AccountContext,
+  type AccountSignInResult,
 } from "./service";
 export { hashPassword, verifyPassword } from "./password";

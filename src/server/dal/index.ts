@@ -161,3 +161,4 @@ export async function withCaller<T>(token: unknown, work: (tx: TenantTx, auth: A
   if (!auth) throw new AuthenticationError();
   return withTenant(callerFromAuth(auth), (tx) => work(tx, auth));
 }
+export { withAccount, AccountTx } from "./account";

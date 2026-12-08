@@ -8,7 +8,8 @@ export const SEEDED_TENANT_IDS = [
 
 // Children first: sessions -> profiles (composite FK), audit_log -> tasks (composite FK), everything -> tenants (ON DELETE RESTRICT).
 const CHILD_TABLES = ["bookings", "treatments", "sendable_followups", "goods_receipts", "po_lines", "purchase_orders", "variants", "suppliers", "products", "export_verifications", "sessions", "messages", "threads", "briefings", "audit_log", "tasks", "playbooks", "settings", "profiles"] as const;
-const RLS_TABLES = [...CHILD_TABLES, "tenants"] as const;
+// Task 18.2: setup_drafts is keyed by account, not tenant (no tenant_id column), so it is handled separately below.
+const RLS_TABLES = [...CHILD_TABLES, "setup_drafts", "tenants"] as const;
 
 const TRANSIENT = /lock timeout|could not obtain lock|deadlock|connection timeout|Connection terminated|ECONNRESET|ETIMEDOUT/i;
 /**
@@ -62,7 +63,10 @@ export async function deleteTenants(ids: readonly string[]): Promise<number> {
     if (unknown.length) throw new Error(`cleanup does not know tenant-scoped table(s): ${unknown.join(", ")}`);
     for (const t of RLS_TABLES) await client.query(`alter table "${t}" disable row level security`);
     await client.query("alter table audit_log disable trigger audit_log_no_update_delete");
+    // Task 18.2: an account born into a tenant keeps its tenant-less (revoked) setup sessions, which reference the profile.
+    await client.query("delete from sessions where user_id in (select user_id from profiles where tenant_id = any($1::uuid[]))", [targets]);
     for (const t of CHILD_TABLES) await client.query(`delete from "${t}" where tenant_id = any($1::uuid[])`, [targets]);
+    await client.query('delete from "setup_drafts" where born_tenant_id = any($1::uuid[])', [targets]);
     const res = await client.query("delete from tenants where id = any($1::uuid[])", [targets]);
     await client.query("alter table audit_log enable trigger audit_log_no_update_delete");
     for (const t of RLS_TABLES) {
@@ -106,5 +110,27 @@ export async function purgeTestAuditEntries(tenantIds: readonly string[], actorI
     await client.query('alter table "audit_log" enable row level security');
     await client.query('alter table "audit_log" force row level security');
     return res.rowCount ?? 0;
+  });
+}
+
+/**
+ * Task 18.2 test support: removes synthetic ACCOUNTS that never got a tenant (tenant-less profiles, their
+ * sessions) and every setup draft of the given accounts, plus any setup draft whose email is in the
+ * reserved synthetic domain (the setup tests use random accounts with no profile). Accounts that were
+ * born into a tenant are removed with the tenant (deleteTenants). Runs as the migrator with RLS handled as above.
+ */
+export const SETUP_TEST_EMAIL_DOMAIN = "@setup-test.example";
+export async function deleteTestAccounts(accountIds: readonly string[]): Promise<number> {
+  const ids = [...new Set(accountIds)];
+  return cleanupTx(async (client) => {
+    for (const t of ["sessions", "profiles", "setup_drafts"]) await client.query(`alter table "${t}" disable row level security`);
+    await client.query('delete from sessions where tenant_id is null and user_id = any($1::uuid[])', [ids]);
+    const p = await client.query("delete from profiles where tenant_id is null and user_id = any($1::uuid[])", [ids]);
+    const d = await client.query("delete from setup_drafts where born_tenant_id is null and (account_id = any($1::uuid[]) or email like $2)", [ids, `%${SETUP_TEST_EMAIL_DOMAIN}`]);
+    for (const t of ["sessions", "profiles", "setup_drafts"]) {
+      await client.query(`alter table "${t}" enable row level security`);
+      await client.query(`alter table "${t}" force row level security`);
+    }
+    return (p.rowCount ?? 0) + (d.rowCount ?? 0);
   });
 }

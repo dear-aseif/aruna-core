@@ -2,6 +2,7 @@ import { Pool, type PoolClient } from "pg";
 import { poolConfigFor, type DbRole } from "./config";
 import { isDeactivatedWriteError, TenantDeactivatedError } from "./errors";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // One pool per role, created lazily and cached across dev hot reloads.
 const g = globalThis as unknown as { __arunaPools?: Partial<Record<DbRole, Pool>> };
 
@@ -59,6 +60,39 @@ export async function withTenantSession<T>(
   }
 }
 
+/**
+ * Low-level transaction wrapper for the account-scoped, pre-tenant path (task 18.2). Binds
+ * `app.account_id` (and, only when given, `app.tenant_id`) transaction-locally. With the account
+ * alone, row-level security exposes the account's own profile row, tenant-less sessions and setup
+ * draft, and no tenant data. Both bindings together are used once, to claim a profile for the
+ * tenant just born. Fails closed on an empty or malformed account id. Only the DAL calls this.
+ */
+export async function withAccountSession<T>(
+  accountId: string,
+  work: (client: PoolClient) => Promise<T>,
+  opts: { role?: Exclude<DbRole, "migrator">; tenantId?: string } = {},
+): Promise<T> {
+  if (typeof accountId !== "string" || !UUID.test(accountId)) {
+    throw new Error("withAccountSession: a valid account id is required (failing closed)");
+  }
+  if (opts.tenantId !== undefined && (typeof opts.tenantId !== "string" || !UUID.test(opts.tenantId))) {
+    throw new Error("withAccountSession: tenant id is malformed (failing closed)");
+  }
+  const client = await getPool(opts.role ?? "app").connect();
+  try {
+    await client.query("begin");
+    await client.query("select set_config('app.account_id', $1, true)", [accountId]);
+    if (opts.tenantId) await client.query("select set_config('app.tenant_id', $1, true)", [opts.tenantId]);
+    const result = await work(client);
+    await client.query("commit");
+    return result;
+  } catch (err) {
+    await client.query("rollback").catch(() => {});
+    throw isDeactivatedWriteError(err) ? new TenantDeactivatedError() : err;
+  } finally {
+    client.release();
+  }
+}
 /**
  * One short transaction on the app role with a transaction-local setting and no tenant bound.
  * Only for the narrow bootstrap lookups (sign-in profile lookup, session-token lookup); the

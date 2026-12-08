@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { revokeSession, SESSION_TTL_SECONDS, signInWithPassword } from "./service";
+import { revokeSession, SESSION_TTL_SECONDS, signInAny } from "./service";
 import { decodeSessionToken, encodeSessionToken } from "./session-token";
 
 /**
@@ -18,9 +18,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: { email: {}, password: {} },
       async authorize(credentials) {
         // Only email and password are read from the client; the tenant is never an input.
-        const r = await signInWithPassword(credentials?.email, credentials?.password);
+        const r = await signInAny(credentials?.email, credentials?.password);
         if (!r) return null;
-        return { id: r.context.userId, email: r.context.email, sessionToken: r.sessionToken } as {
+        return { id: r.userId, email: r.email, sessionToken: r.sessionToken } as {
           id: string;
           email: string;
         };

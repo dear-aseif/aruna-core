@@ -27,11 +27,16 @@ export function trackSeedAuditActor(actorId: string): void {
   appendFileSync(LEDGER_FILE, `audit:${actorId}\n`);
 }
 
-export function readLedger(): { tenants: string[]; auditActors: string[] } {
-  if (!existsSync(LEDGER_FILE)) return { tenants: [], auditActors: [] };
+/** Task 18.2: a synthetic account that may never get a tenant (tenant-less profile, sessions, setup draft). */
+export function trackAccount(id: string): void {
+  mkdirSync(path.dirname(LEDGER_FILE), { recursive: true });
+  appendFileSync(LEDGER_FILE, `account:${id}\n`);
+}
+export function readLedger(): { tenants: string[]; auditActors: string[]; accounts: string[] } {
+  if (!existsSync(LEDGER_FILE)) return { tenants: [], auditActors: [], accounts: [] };
   const lines = readFileSync(LEDGER_FILE, "utf8").split("\n").filter(Boolean);
   const pick = (p: string) => [...new Set(lines.filter((l) => l.startsWith(p)).map((l) => l.slice(p.length)))];
-  return { tenants: pick("tenant:"), auditActors: pick("audit:") };
+  return { tenants: pick("tenant:"), auditActors: pick("audit:"), accounts: pick("account:") };
 }
 
 export function clearLedger(): void {

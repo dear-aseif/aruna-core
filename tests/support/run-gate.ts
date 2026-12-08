@@ -2,7 +2,7 @@ import { Client } from "pg";
 import { closeAllPools } from "../../src/server/db";
 import { poolConfigFor } from "../../src/server/db/config";
 import { clearLedger, readLedger } from "./ledger";
-import { SEEDED_TENANT_IDS, deleteTenants, purgeTestAuditEntries } from "./tenant-cleanup";
+import { SEEDED_TENANT_IDS, deleteTenants, deleteTestAccounts, purgeTestAuditEntries } from "./tenant-cleanup";
 /**
  * Cross-runner gate for fixture cleanup (task 11.1, Flake Watch).
  *
@@ -59,8 +59,9 @@ export async function enterRunGate(): Promise<RunGate> {
         const got = (await owner.query<{ ok: boolean }>("select pg_try_advisory_lock($1) as ok", [GATE_KEY])).rows[0].ok;
         if (!got) return false; // another runner is live; it cleans the ledger when it finishes
         try {
-          const { tenants, auditActors } = readLedger();
+          const { tenants, auditActors, accounts } = readLedger();
           await deleteTenants(tenants);
+          await deleteTestAccounts(accounts);
           for (const a of auditActors) await purgeTestAuditEntries(SEEDED_TENANT_IDS, a);
           clearLedger();
           return true;
