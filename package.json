@@ -25,6 +25,7 @@
     "routines:run": "tsx --env-file=.env.local scripts/run-routines.ts",
     "tasks:recover": "tsx --env-file=.env.local scripts/recover-stale-attempts.ts",
     "operator:verify-export": "tsx --env-file=.env.local scripts/verify-export.ts",
+    "operator:provision-owner": "tsx --env-file=.env.local scripts/provision-owner.ts",
     "operator:deactivate": "tsx --env-file=.env.local scripts/deactivate-tenant.ts"
   },
   "dependencies": {

@@ -13,3 +13,4 @@ export {
   type AccountSignInResult,
 } from "./service";
 export { hashPassword, verifyPassword } from "./password";
+export { provisionTenantlessOwner, generatePassword, DuplicateAccountError, InvalidEmailError, type ProvisionedOwner } from "./provision";

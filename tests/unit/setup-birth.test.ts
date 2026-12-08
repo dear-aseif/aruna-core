@@ -42,7 +42,7 @@ describe("tenant born from chat (database)", () => {
 
   it("without explicit approval no tenant is created, whatever else is said", async () => {
     const o = owner();
-    const replies = await send(o, [...servicesAnswers(`Studio Tanpa Setuju ${run}`), "ya", "ok", "aktifkan"]);
+    const replies = await send(o, [...servicesAnswers(`Studio Tanpa Setuju ${run}`), "ok deh", "mungkin", "tidak"]);
     expect(replies.some((r) => r.kind === "summary")).toBe(true);
     expect(replies.some((r) => r.kind === "activated")).toBe(false);
     expect(await tracked(o)).toBeNull();

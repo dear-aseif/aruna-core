@@ -200,10 +200,17 @@ describe("approval gate (S5)", () => {
     expect(r.kind).toBe("summary");
     if (r.kind === "summary") expect(validatePlaybook(r.draft).ok).toBe(true);
   });
-  it.each(["ya", "ok", "yes", "aktifkan", "ya aktifkan dong", "", "tidak"])("'%s' is not an approval: the flow stays at the summary", (text) => {
+  // Task 18.3 (founder rule "not too rigid") supersedes the 18.1/18.2 assertion that only "ya, aktifkan" approves:
+  // "ya", "aktifkan", "ya, aktifkan" and "yes" now approve (see setup-parsers.test.ts); everything else still does not.
+  it.each(["ok", "ok deh", "mungkin", "ya aktifkan dong", "", "tidak"])("'%s' is not an approval: the flow stays at the summary", (text) => {
     const { state } = drive(SERVICES_FULL);
     const s = setupStep(state, text);
     expect(s.reply.kind).not.toBe("activated");
+    expect(s.approved).toBeUndefined();
     expect(s.state.current).toBe("summary");
+  });
+  it.each(["ya", "aktifkan", "ya, aktifkan", "yes", "  YA, Aktifkan  "])("'%s' is an approval of the validated draft", (text) => {
+    const { state } = drive(SERVICES_FULL);
+    expect(setupStep(state, text).approved).toBe(true);
   });
 });

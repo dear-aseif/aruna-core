@@ -1,84 +1,45 @@
+import { STRINGS, type StringKey } from "../../i18n/strings";
+import { getSetupFragment, listSetupPackIds, type PackSetupFragment, type SetupField, type SetupParse } from "../packs";
 import { validatePlaybook } from "../playbook";
-import { COMMON_QUESTIONS, setupPackIds, setupSource, type CatalogField, type PackSetupSource } from "./questions";
+import { isApproval, isFinishWord, MAX_NUMBER, normalize, parseCount, parseHours, parseMinutes, parseMoney, parseText, parseTimezone } from "./parsers";
 import type { SetupDraft, SetupReply, SetupState, SetupStep } from "./types";
 /**
  * The deterministic question-and-answer machine (design amendment #32, S2-S5). Pure: no I/O, no model,
  * no clock. One question at a time; each answer is validated per field; a correction overwrites;
  * the draft is assembled by code and validated by the EXISTING Playbook validator.
- * Question texts are NOT here (S7): the machine speaks in question ids and reason keys.
+ * The machine is pack-blind: what a pack asks comes from its setup fragment (task 18.3). Question texts are
+ * NOT here (S7): the machine speaks in question ids and reason keys; the texts are the strings table.
  */
 const SUMMARY = "summary";
 const DONE = "done";
-/** Owner input vocabulary (what the owner types), not display text. */
-const FINISH_WORD = "selesai";
-const APPROVAL = /^ya\s*,\s*aktifkan$/;
-const CORRECTION = /^ubah\s+(.+)$/;
-/** Correction targets by what the owner types after "ubah". */
-const CORRECTION_TARGETS: Record<string, string> = {
-  jam: "hours",
-  "jam buka": "hours",
-  nama: "business.name",
-  "nama bisnis": "business.name",
-  "zona waktu": "business.timezone",
-  zona: "business.timezone",
-  asisten: "assistantName",
-  "nama asisten": "assistantName",
-  stok: "thresholds.lowStock",
-  "batas stok": "thresholds.lowStock",
-};
-const DAY_ORDER = ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu", "minggu"] as const;
-const DAY_CODE = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const MAX_NUMBER = 1_000_000_000;
-type Parsed = { ok: true; value: unknown } | { ok: false; reasonKey: string };
+/** Owner input vocabulary: the correction verbs, as in "ubah jam" or "change hours". */
+const CORRECTION = /^(?:ubah|change)(?:\s+(.+))?$/;
+/** The questions every pack shares, in order (design S2: business profile, hours, assistant name). */
+const COMMON_QUESTIONS = ["pack", "business.name", "business.timezone", "hours", "assistantName"] as const;
+/** The common fields an owner may correct (the business type is fixed once chosen). */
+const COMMON_FIELDS = COMMON_QUESTIONS.slice(1);
+type Parsed = SetupParse;
 const bad = (reasonKey: string): Parsed => ({ ok: false, reasonKey });
 const good = (value: unknown): Parsed => ({ ok: true, value });
-const squash = (s: string) => s.trim().replace(/\s+/g, " ");
-const hasControl = (s: string) => /\p{Cc}/u.test(s);
-function parseText(text: string, max: number, reasonKey: string): Parsed {
-  const t = squash(text);
-  if (!t || [...t].length > max || hasControl(t)) return bad(reasonKey);
-  return good(t);
-}
-function parseTimezone(text: string): Parsed {
-  const t = text.trim();
-  if (!t || t.length > 64) return bad("setup.invalid.timezone");
-  try {
-    return good(new Intl.DateTimeFormat("en", { timeZone: t }).resolvedOptions().timeZone);
-  } catch {
-    return bad("setup.invalid.timezone");
+function parseField(field: SetupField, text: string): Parsed {
+  switch (field.kind) {
+    case "text":
+      return parseText(text, 120, "setup.invalid.name");
+    case "money":
+      return parseMoney(text);
+    case "minutes":
+      return parseMinutes(text);
+    case "count":
+      return parseCount(text, 0, MAX_NUMBER, "setup.invalid.threshold");
+    case "custom":
+      return field.parse ? field.parse(text) : bad("setup.invalid.name");
   }
 }
-function parseHours(text: string): Parsed {
-  const m = /^([a-z]+)(?:\s*-\s*([a-z]+))?\s+(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/.exec(text.trim().toLowerCase());
-  if (!m) return bad("setup.invalid.hours");
-  const from = DAY_ORDER.indexOf(m[1] as (typeof DAY_ORDER)[number]);
-  const to = m[2] === undefined ? from : DAY_ORDER.indexOf(m[2] as (typeof DAY_ORDER)[number]);
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-  if (from < 0 || to < from || !time.test(m[3]) || !time.test(m[4]) || m[3] >= m[4]) return bad("setup.invalid.hours");
-  return good(DAY_CODE.slice(from, to + 1).map((day) => ({ day, open: m[3], close: m[4] })));
-}
-function parseCount(text: string, min: number, max: number, reasonKey: string): Parsed {
-  const t = text.trim();
-  if (!/^\d{1,10}$/.test(t)) return bad(reasonKey);
-  const n = Number(t);
-  return n >= min && n <= max ? good(n) : bad(reasonKey);
-}
-function parseMoney(text: string): Parsed {
-  const t = text.trim().toLowerCase().replace(/^rp\.?\s*/, "");
-  if (!/^\d+$/.test(t) && !/^\d{1,3}(\.\d{3})+$/.test(t)) return bad("setup.invalid.price");
-  const n = Number(t.replace(/\./g, ""));
-  return n <= MAX_NUMBER ? good(n) : bad("setup.invalid.price");
-}
-function parseVariant(text: string): Parsed {
-  const parts = text.split(",").map(squash);
-  if (parts.length !== 3 || parts.some((p) => !p || [...p].length > 60 || hasControl(p))) return bad("setup.invalid.variant");
-  return good({ sku: parts[0], size: parts[1], colour: parts[2] });
-}
-function parseAnswer(qid: string, text: string, src: PackSetupSource | null): Parsed {
+function parseAnswer(qid: string, text: string, src: PackSetupFragment | null): Parsed {
   switch (qid) {
     case "pack": {
-      const id = text.trim().toLowerCase();
-      return setupPackIds().includes(id) ? good(id) : bad("setup.invalid.pack");
+      const id = normalize(text);
+      return listSetupPackIds().includes(id) ? good(id) : bad("setup.invalid.pack");
     }
     case "business.name":
       return parseText(text, 120, "setup.invalid.name");
@@ -90,29 +51,32 @@ function parseAnswer(qid: string, text: string, src: PackSetupSource | null): Pa
       return parseText(text, 60, "setup.invalid.assistantName");
     default:
   }
-  if (src?.threshold && qid === src.threshold.id) return parseCount(text, 0, MAX_NUMBER, "setup.invalid.threshold");
-  const field = src?.catalogFields.find((f) => f.id === qid);
-  if (!field) return bad("setup.invalid.name");
-  switch (field.kind) {
-    case "text":
-      return parseText(text, 120, "setup.invalid.name");
-    case "money":
-      return parseMoney(text);
-    case "minutes":
-      return parseCount(text, 1, 24 * 60, "setup.invalid.duration");
-    case "variant":
-      return parseVariant(text);
-  }
+  const field = fieldsOf(src).find((f) => f.id === qid);
+  return field ? parseField(field, text) : bad("setup.invalid.name");
+}
+/** Every pack-declared field, in the order it is asked: the threshold, then the catalog item's fields. */
+function fieldsOf(src: PackSetupFragment | null): SetupField[] {
+  return src ? [...(src.threshold ? [src.threshold.field] : []), ...src.catalogFields] : [];
+}
+/** Labels an owner may type after "ubah"/"change" for a field, in both languages (strings `setup.label.<id>`, separated by "|"). */
+function labelsOf(fieldId: string): string[] {
+  const key = `setup.label.${fieldId}` as StringKey;
+  return [STRINGS.en[key], STRINGS.id[key]].flatMap((v) => (v ? v.split("|").map(normalize) : []));
+}
+/** The field a correction phrase names, among the fields this pack's flow declares; null when none matches. */
+function correctionTarget(src: PackSetupFragment | null, phrase: string): string | null {
+  const ids = [...COMMON_FIELDS, ...fieldsOf(src).map((f) => f.id)];
+  return ids.find((id) => labelsOf(id).includes(phrase)) ?? null;
 }
 const suffix = (fieldId: string) => fieldId.slice("catalog.".length);
-function packSource(state: SetupState): PackSetupSource | null {
-  return setupSource(state.answers.pack);
+function packSource(state: SetupState): PackSetupFragment | null {
+  return getSetupFragment(state.answers.pack);
 }
 /** Ordered question ids for a registered pack (S2). Throws for a pack the flow does not describe. */
 export function questionOrder(packId: string): string[] {
-  const src = setupSource(packId);
-  if (!src) throw new Error(`no setup questions for pack "${packId}"`);
-  return [...COMMON_QUESTIONS, ...(src.threshold ? [src.threshold.id] : []), ...src.catalogFields.map((f) => f.id)];
+  const src = getSetupFragment(packId);
+  if (!src) throw new Error(`no setup fragment for pack "${packId}"`);
+  return [...COMMON_QUESTIONS, ...fieldsOf(src).map((f) => f.id)];
 }
 export function newState(): SetupState {
   return { current: "pack", answers: {}, items: [] };
@@ -124,7 +88,8 @@ export function assemble(state: SetupState): SetupDraft {
   const draft: SetupDraft = {};
   const business: Record<string, unknown> = {};
   if (a["business.name"] !== undefined) business.name = a["business.name"];
-  if (src) business.type = src.businessType;
+  // The business type is filled by code from the pack id, never asked.
+  if (src) business.type = a.pack;
   if (a["business.timezone"] !== undefined) business.timezone = a["business.timezone"];
   if (Object.keys(business).length) draft.business = business;
   if (a.assistantName !== undefined) draft.assistantName = a.assistantName;
@@ -132,24 +97,21 @@ export function assemble(state: SetupState): SetupDraft {
   if (a.hours !== undefined) draft.hours = a.hours;
   if (src) {
     draft.catalog = { [src.catalogKey]: state.items.map((i) => src.entry(i)) };
-    draft.thresholds = src.threshold && a[src.threshold.id] !== undefined ? { [src.threshold.key]: a[src.threshold.id] } : {};
+    draft.thresholds = src.threshold && a[src.threshold.field.id] !== undefined ? { [src.threshold.key]: a[src.threshold.field.id] } : {};
     draft.templates = { ...src.templates };
   }
   return draft;
 }
 /** Which question to revisit for a validator problem path. */
-export function questionForPath(src: PackSetupSource | null, path: string): string {
+export function questionForPath(src: PackSetupFragment | null, path: string): string {
   if (path === "business.name") return "business.name";
   if (path === "business.timezone") return "business.timezone";
   if (path === "assistantName") return "assistantName";
   if (path === "hours" || path.startsWith("hours[")) return "hours";
-  if (src?.threshold && path === `thresholds.${src.threshold.key}`) return src.threshold.id;
+  if (src?.threshold && path === `thresholds.${src.threshold.key}`) return src.threshold.field.id;
   if (src && path.startsWith("catalog")) {
     const last = path.split(".").pop() ?? "";
-    for (const f of src.catalogFields) {
-      if (f.id === `catalog.${last}`) return f.id;
-      if (f.kind === "variant" && ["sku", "size", "colour"].includes(last)) return f.id;
-    }
+    for (const f of src.catalogFields) if ((f.paths ?? [suffix(f.id)]).includes(last)) return f.id;
     return src.catalogFields[0].id;
   }
   return "pack";
@@ -170,7 +132,7 @@ function summaryStep(state: SetupState, approved: boolean): SetupStep {
   const next: SetupState = { ...state, current: SUMMARY };
   delete next.returnTo;
   const p = findProblems(next);
-  // Right after "selesai" the problems are reported while the state stays at the summary; the next message revisits the question.
+  // Right after the closing word the problems are reported while the state stays at the summary; the next message revisits the question.
   if (p) return { state: next, reply: { kind: "problems", fields: p.fields, questionId: p.questionId } };
   return { state: next, reply: { kind: "summary", draft: assemble(next) }, ...(approved ? { approved: true as const } : {}) };
 }
@@ -184,25 +146,30 @@ function revisit(state: SetupState): SetupStep {
   const idx = itemIndex(p.path);
   if (src && idx !== null && state.items[idx]) {
     // Reopen the faulty item: all its other fields stay, only the faulty one is asked again.
-    const item = state.items[idx];
-    next.items.splice(idx, 1);
-    for (const f of src.catalogFields) if (f.id !== p.questionId) next.answers[f.id] = item[suffix(f.id)];
-    delete next.answers[p.questionId];
+    reopenItem(next, src, idx, p.questionId);
   } else if (!p.path.startsWith("catalog")) {
     next.returnTo = SUMMARY;
   }
   return { state: next, reply: { kind: "problems", fields: p.fields, questionId: p.questionId } };
 }
+/** Move item `idx` back into the answers, leaving `exceptId` unanswered. Mutates `state` (a private copy). */
+function reopenItem(state: SetupState, src: PackSetupFragment, idx: number, exceptId: string): void {
+  const item = state.items[idx];
+  state.items.splice(idx, 1);
+  for (const f of src.catalogFields) if (f.id !== exceptId) state.answers[f.id] = item[suffix(f.id)];
+  delete state.answers[exceptId];
+}
 const question = (questionId: string): SetupReply => ({ kind: "question", questionId });
+const answeredFields = (state: SetupState, src: PackSetupFragment) => src.catalogFields.filter((f) => state.answers[f.id] !== undefined);
 /** After `qid` was answered in the normal flow: the next question id, or "item-complete". */
-function nextAfter(state: SetupState, qid: string, src: PackSetupSource): string {
+function nextAfter(state: SetupState, qid: string, src: PackSetupFragment): string {
   const order = questionOrder(String(state.answers.pack));
   const fields = src.catalogFields;
   if (!fields.some((f) => f.id === qid)) return order[order.indexOf(qid) + 1];
   const open = fields.find((f) => state.answers[f.id] === undefined);
   return open ? open.id : "item-complete";
 }
-function completeItem(state: SetupState, fields: readonly CatalogField[]): SetupState {
+function completeItem(state: SetupState, fields: readonly SetupField[]): SetupState {
   const answers = { ...state.answers };
   const item: Record<string, unknown> = {};
   for (const f of fields) {
@@ -211,49 +178,68 @@ function completeItem(state: SetupState, fields: readonly CatalogField[]): Setup
   }
   return { ...state, answers, items: [...state.items, item] };
 }
+/**
+ * "ubah <field>" for a field the pack declares (S3). A catalog field applies to the item being entered when
+ * it has already been answered there; with no item in progress it applies to the most recent item.
+ */
+function correct(state: SetupState, src: PackSetupFragment | null, phrase: string): SetupStep {
+  const invalid: SetupStep = { state, reply: { kind: "invalid", questionId: state.current, reasonKey: "setup.invalid.correction" } };
+  const target = correctionTarget(src, phrase);
+  if (!target) return invalid;
+  const next: SetupState = { ...state, answers: { ...state.answers }, items: [...state.items], current: target };
+  const returnTo = state.returnTo ?? (state.current === target ? undefined : state.current);
+  if (src?.catalogFields.some((f) => f.id === target)) {
+    if (answeredFields(state, src).length > 0) {
+      // An item is in progress: only a field already answered in it, or the question being asked, can be changed.
+      if (state.answers[target] === undefined && state.current !== target) return invalid;
+    } else {
+      if (state.items.length === 0) return invalid;
+      reopenItem(next, src, state.items.length - 1, target);
+    }
+  }
+  if (returnTo) next.returnTo = returnTo;
+  else delete next.returnTo;
+  return { state: next, reply: question(target) };
+}
 /** One pure step (S2-S5). */
 export function step(state: SetupState, input: string): SetupStep {
   const text = typeof input === "string" ? input : "";
-  const lower = squash(text).toLowerCase();
+  const lower = normalize(text);
   if (state.current === DONE) return { state, reply: { kind: "summary", draft: assemble(state) } };
   const src = packSource(state);
-  // Corrections ("ubah jam") overwrite a stored answer (S3). Not before the business type is known.
+  // Corrections ("ubah jam", "change hours") overwrite a stored answer (S3). Not before the business type is known.
   const c = CORRECTION.exec(lower);
-  if (c && state.current !== "pack") {
-    const target = CORRECTION_TARGETS[c[1]];
-    const known = !!target && (!target.startsWith("thresholds.") || target === src?.threshold?.id);
-    if (!target || !known) return { state, reply: { kind: "invalid", questionId: state.current, reasonKey: "setup.invalid.correction" } };
-    const returnTo = state.returnTo ?? (state.current === target ? undefined : state.current);
-    const next: SetupState = { ...state, current: target };
-    if (returnTo) next.returnTo = returnTo;
-    return { state: next, reply: question(target) };
-  }
+  if (c && state.current !== "pack") return correct(state, src, c[1] ?? "");
   if (state.current === SUMMARY) {
-    if (APPROVAL.test(lower)) {
+    if (isApproval(text)) {
       // Approval is only ever honoured on a draft the validator accepts (S4, S5).
       return findProblems(state) ? revisit(state) : summaryStep(state, true);
     }
     return findProblems(state) ? revisit(state) : summaryStep(state, false);
   }
   const qid = state.current;
-  if (qid === "catalog.name" && src && lower === FINISH_WORD) {
+  if (src && qid === src.catalogFields[0].id && isFinishWord(text)) {
     if (state.items.length === 0) return { state, reply: { kind: "invalid", questionId: qid, reasonKey: "setup.invalid.needItem" } };
     return summaryStep(state, false);
   }
   const parsed = parseAnswer(qid, text, qid === "pack" ? null : src);
   if (!parsed.ok) return { state, reply: { kind: "invalid", questionId: qid, reasonKey: parsed.reasonKey } };
   let next: SetupState = { ...state, answers: { ...state.answers, [qid]: parsed.value } };
+  const nextSrc = packSource(next);
+  if (!nextSrc) return { state, reply: { kind: "invalid", questionId: qid, reasonKey: "setup.invalid.pack" } };
   if (state.returnTo) {
     const back = state.returnTo;
     delete next.returnTo;
+    // A reopened catalog item whose last open field was just answered goes back into the list.
+    if (answeredFields(next, nextSrc).length === nextSrc.catalogFields.length) next = completeItem(next, nextSrc.catalogFields);
+    const open = nextSrc.catalogFields.find((f) => next.answers[f.id] === undefined && answeredFields(next, nextSrc).length > 0);
+    if (open && back === SUMMARY) return { state: { ...next, current: open.id, returnTo: SUMMARY }, reply: question(open.id) };
     return back === SUMMARY ? summaryStep(next, false) : { state: { ...next, current: back }, reply: question(back) };
   }
-  const nextSrc = packSource(next);
-  if (!nextSrc) return { state, reply: { kind: "invalid", questionId: qid, reasonKey: "setup.invalid.pack" } };
   let to = nextAfter(next, qid, nextSrc);
   if (to === "item-complete") {
     next = completeItem(next, nextSrc.catalogFields);
-    to = "catalog.name";
+    to = nextSrc.catalogFields[0].id;
   }
   return { state: { ...next, current: to }, reply: question(to) };
 }

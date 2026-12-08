@@ -11,10 +11,13 @@ import { registerRetailFollowUp } from "../../../apps/toko-seragam-retail/src/fo
 import { registerRetailQuestionIntents } from "../../../apps/toko-seragam-retail/src/questions";
 import { registerServicesQuestionIntents } from "../../../apps/denana-services/src/questions";
 import { registerRoutineStep, stepsForPack } from "../routines/registry";
+import { retailSetup } from "../../../apps/toko-seragam-retail/src/setup";
+import { servicesSetup } from "../../../apps/denana-services/src/setup";
 import { getPack, registerPack } from "./registry";
 
 // The single composition point where the built-in packs register. Idempotent.
-for (const def of [retailPack, servicesPack]) {
+// Each pack's setup fragment (task 18.3) joins its registration here; the pack definitions themselves are unchanged.
+for (const def of [{ ...retailPack, setup: retailSetup }, { ...servicesPack, setup: servicesSetup }]) {
   if (!getPack(def.id)) registerPack(def);
 }
 // A pack's tables join the owner data export (design §2.9, task 10.3). The export covers every
@@ -41,4 +44,4 @@ registerServicesBriefingSection();
 // Pack question intents (task 16.3 registry; 16.4 intents): Retail stock and price questions, Services bookings today.
 registerRetailQuestionIntents();
 registerServicesQuestionIntents();
-export { getPack, listPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment } from "./registry";
+export { getPack, getSetupFragment, listPackIds, listSetupPackIds, registerPack, type PackDefinition, type PackScreen, type PackSchemaFragment, type PackSetupFragment, type SetupField, type SetupParse } from "./registry";

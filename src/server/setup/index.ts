@@ -1,13 +1,13 @@
 /**
- * Tenant born from chat (design amendment #32, S1-S9). Task 18.2: the flow core. Task 18.3 moves the
- * per-pack question source (questions.ts) into the pack setup fragments.
+ * Tenant born from chat (design amendment #32, S1-S9). Task 18.2: the flow core. Task 18.3: what each pack
+ * asks comes from its setup fragment (apps/*), registered on the pack and read through src/server/packs.
  */
 import { assemble, newState, questionOrder, step } from "./machine";
 import type { SetupDraft, SetupState, SetupStep } from "./types";
 export type { SetupOwner, SetupDraft, SetupState, SetupReply, SetupStep } from "./types";
 export { submitSetupMessage, tenantIdForAccount, loadSetup, setupOwnerFromToken, SetupBirthError, SETUP_DRAFT_AUDIT_TYPE, SETUP_APPROVED_AUDIT_TYPE } from "./service";
 export { replyFor as setupReplyFor } from "./machine";
-export { setupPackIds } from "./questions";
+export { listSetupPackIds as setupPackIds } from "../packs";
 /** Ordered question ids for a registered pack (S2). */
 export function setupQuestionOrder(packId: string): string[] {
   return questionOrder(packId);

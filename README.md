@@ -102,6 +102,12 @@ The passwords are the ones printed by the seed. For the live demo at
 https://aruna.pahamai.com they are held by the founder and given to evaluators
 through the submission form only.
 
+### 5b. Provision an approved applicant (operator)
+For an applicant who has already been approved, the operator creates a tenant-less owner account. There is no self-serve signup.
+```bash
+npm run operator:provision-owner -- --email applicant@example.com
+```
+It runs with the service role, generates a password, stores only its argon2id hash, and prints the email and password **once** to the console. Nothing is written to a file or a log, so hand the credentials to the applicant straight away. A second run with the same email is refused and changes nothing. The applicant signs in, is taken to `/setup`, and the tenant is born from the chat flow. At activation the session is revoked, so the applicant must sign in again with the same email and password.
 ### 6. Demo script
 
 Sign in as each owner on a phone-sized viewport (EN or ID toggle in the header).
